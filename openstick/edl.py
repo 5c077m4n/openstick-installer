@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Tuple
 QUALCOMM_VID = 0x05C6
 QUALCOMM_EDL_PID = 0x9008
 
-_active_edl_processes: List[subprocess.Popen] = []
+_active_edl_processes: list[subprocess.Popen] = []
 
 
 def _terminate_process(proc: subprocess.Popen, timeout: float = 5.0) -> None:
@@ -41,17 +41,28 @@ def terminate_active_edl_processes() -> None:
 
 DEFAULT_CALIBRATION_PARTITIONS = ["fsc", "fsg", "modemst1", "modemst2", "persist", "sec"]
 ALL_CALIBRATION_PARTITIONS = ["fsc", "fsg", "modem", "modemst1", "modemst2", "persist", "sec"]
-DEFAULT_SANITIZE_PARTITIONS = ["fsc", "fsg", "modemst1", "modemst2", "persist", "sec", "misc", "ssd"]
+DEFAULT_SANITIZE_PARTITIONS = [
+    "fsc",
+    "fsg",
+    "modemst1",
+    "modemst2",
+    "persist",
+    "sec",
+    "misc",
+    "ssd",
+]
 
 
 # ---------------------------------------------------------------------------
 # EDL Hardware Detection
 # ---------------------------------------------------------------------------
 
+
 def detect_edl_via_pyusb() -> bool:
     """Detect Qualcomm 9008 device using pyusb."""
     try:
         import usb.core
+
         dev = usb.core.find(idVendor=QUALCOMM_VID, idProduct=QUALCOMM_EDL_PID)
         return dev is not None
     except Exception:
@@ -62,6 +73,7 @@ def detect_edl_via_serial() -> bool:
     """Detect Qualcomm 9008 port using pyserial."""
     try:
         import serial.tools.list_ports
+
         for port in serial.tools.list_ports.comports():
             vid = getattr(port, "vid", None)
             pid = getattr(port, "pid", None)
@@ -119,8 +131,8 @@ def detect_edl_via_ioreg() -> bool:
         if "qhsusb" in output.lower():
             return True
         # VID/PID based match: idVendor = 1478 (0x05C6), idProduct = 36872 (0x9008)
-        vid = "idVendor\" = 1478"
-        pid = "idProduct\" = 36872"
+        vid = 'idVendor" = 1478'
+        pid = 'idProduct" = 36872'
         return vid in output and pid in output
     except Exception:
         return False
@@ -173,11 +185,17 @@ def warn_if_missing_linux_udev_rules() -> None:
         return
     if not has_edl_udev_rules():
         rules_file = Path(__file__).resolve().parent.parent / "edl" / "Drivers" / "51-edl.rules"
-        print("\n[!] Warning: No Linux udev rules for Qualcomm EDL (05c6:9008) were found.", file=sys.stderr)
-        print("    Without udev rules, EDL backup/flashing may fail with permission denied.", file=sys.stderr)
+        print(
+            "\n[!] Warning: No Linux udev rules for Qualcomm EDL (05c6:9008) were found.",
+            file=sys.stderr,
+        )
+        print(
+            "    Without udev rules, EDL backup/flashing may fail with permission denied.",
+            file=sys.stderr,
+        )
         if rules_file.exists():
             print(
-                f"    Fix: sudo cp \"{rules_file}\" /etc/udev/rules.d/ "
+                f'    Fix: sudo cp "{rules_file}" /etc/udev/rules.d/ '
                 "&& sudo udevadm control --reload-rules && sudo udevadm trigger\n",
                 file=sys.stderr,
             )
@@ -199,11 +217,11 @@ def print_linux_udev_fix() -> None:
     print("device and will wait indefinitely.", file=sys.stderr)
     print("\nTo fix this, run the following commands in a terminal:", file=sys.stderr)
     if rules_file.exists():
-        print(f"  sudo cp \"{rules_file}\" /etc/udev/rules.d/", file=sys.stderr)
+        print(f'  sudo cp "{rules_file}" /etc/udev/rules.d/', file=sys.stderr)
     else:
         print(
-            "  echo 'SUBSYSTEM==\"usb\", ATTRS{idVendor}==\"05c6\", "
-            "ATTRS{idProduct}==\"9008\", MODE=\"0666\", TAG+=\"uaccess\"' "
+            '  echo \'SUBSYSTEM=="usb", ATTRS{idVendor}=="05c6", '
+            'ATTRS{idProduct}=="9008", MODE="0666", TAG+="uaccess"\' '
             "| sudo tee /etc/udev/rules.d/51-edl.rules",
             file=sys.stderr,
         )
@@ -226,6 +244,7 @@ def check_edl_usb_permissions() -> bool:
 
     try:
         import usb.core
+
         dev = usb.core.find(idVendor=QUALCOMM_VID, idProduct=QUALCOMM_EDL_PID)
     except Exception:
         return True
@@ -289,6 +308,7 @@ def wait_for_edl(timeout: int = 30, dry_run: bool = False) -> bool:
 # ---------------------------------------------------------------------------
 # EDL Runner & Loaders
 # ---------------------------------------------------------------------------
+
 
 def find_edl_runner() -> Optional[List[str]]:
     """
@@ -369,7 +389,9 @@ def resolve_loader(device_loader: Optional[str] = None) -> Optional[Path]:
     return None
 
 
-def run_edl_command(args: List[str], loader: Optional[Path] = None, dry_run: bool = False, timeout: int = 1800) -> bool:
+def run_edl_command(
+    args: List[str], loader: Optional[Path] = None, dry_run: bool = False, timeout: int = 1800
+) -> bool:
     """Execute an arbitrary edl command with loader, eMMC memory flag, and PYTHONPATH configured."""
     if dry_run:
         print(f"[DRY-RUN] Simulating EDL command: edl {' '.join(args)}")
@@ -389,9 +411,24 @@ def run_edl_command(args: List[str], loader: Optional[Path] = None, dry_run: boo
             cmd[1:1] = ["-X", "utf8"]
     cmd.extend(list(args))
     storage_cmds = {
-        "printgpt", "gpt", "r", "rl", "rf", "rs",
-        "w", "wl", "wf", "ws", "e", "es", "ep",
-        "footer", "getstorageinfo", "getactiveslot", "modules", "qfil",
+        "printgpt",
+        "gpt",
+        "r",
+        "rl",
+        "rf",
+        "rs",
+        "w",
+        "wl",
+        "wf",
+        "ws",
+        "e",
+        "es",
+        "ep",
+        "footer",
+        "getstorageinfo",
+        "getactiveslot",
+        "modules",
+        "qfil",
     }
     if args and args[0] in storage_cmds and not any(a.startswith("--memory=") for a in cmd):
         cmd.append("--memory=eMMC")
@@ -420,7 +457,9 @@ def run_edl_command(args: List[str], loader: Optional[Path] = None, dry_run: boo
             mins, secs = divmod(int(elapsed), 60)
             frame = frames[idx % len(frames)]
             idx += 1
-            sys.stdout.write(f"\r      [{frame}] EDL operation in progress... {mins:02d}:{secs:02d} elapsed")
+            sys.stdout.write(
+                f"\r      [{frame}] EDL operation in progress... {mins:02d}:{secs:02d} elapsed"
+            )
             sys.stdout.flush()
             drew_progress[0] = True
             stop_event.wait(0.2)
@@ -551,32 +590,42 @@ def run_edl_command(args: List[str], loader: Optional[Path] = None, dry_run: boo
             print("\n" + "=" * 70, file=sys.stderr)
             print("[!] WINDOWS USB DRIVER CONFLICT DETECTED (Zadig required)", file=sys.stderr)
             print("=" * 70, file=sys.stderr)
-            print("PyUSB / libusb cannot communicate directly with the Qualcomm 9008 stick", file=sys.stderr)
-            print("because Windows is using the default Qualcomm serial/COM driver.", file=sys.stderr)
+            print(
+                "PyUSB / libusb cannot communicate directly with the Qualcomm 9008 stick",
+                file=sys.stderr,
+            )
+            print(
+                "because Windows is using the default Qualcomm serial/COM driver.", file=sys.stderr
+            )
             print("\nTo fix this in 1 minute:", file=sys.stderr)
             print("  1. Download Zadig: https://zadig.akeo.ie", file=sys.stderr)
             print("  2. Open Zadig (Run as Administrator)", file=sys.stderr)
             print("  3. In top menu, select 'Options' -> check 'List All Devices'", file=sys.stderr)
-            print("  4. In the dropdown, select 'QUSB_BULK' or 'Qualcomm HS-USB QDLoader 9008'", file=sys.stderr)
+            print(
+                "  4. In the dropdown, select 'QUSB_BULK' or 'Qualcomm HS-USB QDLoader 9008'",
+                file=sys.stderr,
+            )
             print("     (Verify USB ID: 05C6 9008)", file=sys.stderr)
-            print("  5. In the target driver selector (right of arrow), select 'WinUSB' (or 'libusb-win32')", file=sys.stderr)
+            print(
+                "  5. In the target driver selector (right of arrow), select 'WinUSB' (or 'libusb-win32')",
+                file=sys.stderr,
+            )
             print("  6. Click 'Replace Driver' (or 'Install Driver')", file=sys.stderr)
             print("  7. Unplug the stick, plug it back in, and rerun run.bat", file=sys.stderr)
             print("=" * 70 + "\n", file=sys.stderr)
-        elif (
-            "No backend available" in combined_out
-            or "NoBackendError" in combined_out
-        ):
+        elif "No backend available" in combined_out or "NoBackendError" in combined_out:
             print("\n" + "=" * 70, file=sys.stderr)
             print("[!] LIBUSB BACKEND MISSING (Windows)", file=sys.stderr)
             print("=" * 70, file=sys.stderr)
-            print("PyUSB cannot find a valid libusb-1.0 DLL backend on your system.", file=sys.stderr)
-            print("Please ensure 'libusb' is installed in your Python environment: pip install libusb", file=sys.stderr)
+            print(
+                "PyUSB cannot find a valid libusb-1.0 DLL backend on your system.", file=sys.stderr
+            )
+            print(
+                "Please ensure 'libusb' is installed in your Python environment: pip install libusb",
+                file=sys.stderr,
+            )
             print("=" * 70 + "\n", file=sys.stderr)
-        elif (
-            "Permission denied accessing" in combined_out
-            or "update udev rules" in combined_out
-        ):
+        elif "Permission denied accessing" in combined_out or "update udev rules" in combined_out:
             print_linux_udev_fix()
         elif (
             "Mode detected: error" in combined_out
@@ -586,12 +635,24 @@ def run_edl_command(args: List[str], loader: Optional[Path] = None, dry_run: boo
             print("\n" + "=" * 70, file=sys.stderr)
             print("[!] QUALCOMM FIREHOSE / SAHARA HANDSHAKE ERROR DETECTED", file=sys.stderr)
             print("=" * 70, file=sys.stderr)
-            print("The device is still executing the Firehose programmer in RAM from a previous", file=sys.stderr)
-            print("operation or interrupted step, and is no longer responding to Sahara handshake.", file=sys.stderr)
+            print(
+                "The device is still executing the Firehose programmer in RAM from a previous",
+                file=sys.stderr,
+            )
+            print(
+                "operation or interrupted step, and is no longer responding to Sahara handshake.",
+                file=sys.stderr,
+            )
             print("\nTo fix this:", file=sys.stderr)
             print("  1. Unplug the USB stick from your computer.", file=sys.stderr)
-            print("  2. Hold down the physical reset/recovery button while plugging it back in.", file=sys.stderr)
-            print("  3. Release the button after 3 seconds (device enters clean 9008 EDL).", file=sys.stderr)
+            print(
+                "  2. Hold down the physical reset/recovery button while plugging it back in.",
+                file=sys.stderr,
+            )
+            print(
+                "  3. Release the button after 3 seconds (device enters clean 9008 EDL).",
+                file=sys.stderr,
+            )
             print("=" * 70 + "\n", file=sys.stderr)
         else:
             print(f"[-] EDL command failed: {err_msg}", file=sys.stderr)
@@ -601,6 +662,7 @@ def run_edl_command(args: List[str], loader: Optional[Path] = None, dry_run: boo
 # ---------------------------------------------------------------------------
 # Raw Image GPT Parsing, Sanitization & Injection
 # ---------------------------------------------------------------------------
+
 
 def parse_gpt_from_raw_image(image_path: Path) -> Dict[str, Dict]:
     """
@@ -701,7 +763,10 @@ def _image_matches_gpt_size(image_path: Path) -> Tuple[bool, str]:
         return False, "GPT header declares no total size"
     actual = image_path.stat().st_size
     if actual != declared:
-        return False, f"image is {actual} bytes but the GPT declares {declared} bytes (truncated or padded)"
+        return (
+            False,
+            f"image is {actual} bytes but the GPT declares {declared} bytes (truncated or padded)",
+        )
     return True, ""
 
 
@@ -802,7 +867,10 @@ def sanitize_raw_image(
     """
     if dry_run:
         print(f"[DRY-RUN] Simulating sanitization of {image_path.name}...")
-        return True, [{"partition": p, "start_sector": 0, "num_sectors": 100, "byte_size": 51200} for p in (wipe_partitions or DEFAULT_SANITIZE_PARTITIONS)]
+        return True, [
+            {"partition": p, "start_sector": 0, "num_sectors": 100, "byte_size": 51200}
+            for p in (wipe_partitions or DEFAULT_SANITIZE_PARTITIONS)
+        ]
 
     if wipe_partitions is None:
         wipe_partitions = DEFAULT_SANITIZE_PARTITIONS
@@ -830,12 +898,14 @@ def sanitize_raw_image(
                     f.write(b"\x00" * write_size)
                 remaining -= write_size
 
-            wiped_summary.append({
-                "partition": part_name,
-                "start_sector": info["start_sector"],
-                "num_sectors": info["num_sectors"],
-                "byte_size": size,
-            })
+            wiped_summary.append(
+                {
+                    "partition": part_name,
+                    "start_sector": info["start_sector"],
+                    "num_sectors": info["num_sectors"],
+                    "byte_size": size,
+                }
+            )
 
         f.flush()
 
@@ -941,7 +1011,10 @@ def clean_rootfs_sensitive_data(
 
     debugfs_bin = find_debugfs()
     if not debugfs_bin:
-        print("[!] Warning: debugfs (e2fsprogs) not found. Skipping offline rootfs cleanup.", file=sys.stderr)
+        print(
+            "[!] Warning: debugfs (e2fsprogs) not found. Skipping offline rootfs cleanup.",
+            file=sys.stderr,
+        )
         return False, []
 
     cleaned_items = []
@@ -1010,7 +1083,12 @@ def clean_rootfs_sensitive_data(
                     continue
                 if mode_str.startswith("04"):
                     sub_ls = subprocess.run(
-                        [str(debugfs_bin), "-R", f"ls -p /var/log/journal/{entry_name}", debugfs_target],
+                        [
+                            str(debugfs_bin),
+                            "-R",
+                            f"ls -p /var/log/journal/{entry_name}",
+                            debugfs_target,
+                        ],
                         capture_output=True,
                         text=True,
                         timeout=15,
@@ -1126,7 +1204,9 @@ def compress_raw_image_to_zip(
 
     print(f"[*] Compressing {image_path.name} into {output_zip.name} (this takes ~1-2 mins)...")
     try:
-        with zipfile.ZipFile(temp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as zf:
+        with zipfile.ZipFile(
+            temp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True
+        ) as zf:
             zf.write(image_path, arcname="full_emmc.bin")
 
         if output_zip.exists():
@@ -1166,7 +1246,9 @@ def inject_partitions_into_raw_image(
         partitions = ALL_CALIBRATION_PARTITIONS
 
     if dry_run:
-        print(f"[DRY-RUN] Simulating calibration injection into {image_path.name} from {calibration_dir.name}...")
+        print(
+            f"[DRY-RUN] Simulating calibration injection into {image_path.name} from {calibration_dir.name}..."
+        )
         return True, partitions
 
     gpt = parse_gpt_from_raw_image(image_path)
@@ -1196,7 +1278,10 @@ def inject_partitions_into_raw_image(
             )
             return False, []
         if part_name != "fsc" and not _is_file_non_zero(source_file):
-            print(f"[-] Refusing to inject blank calibration file: {source_file.name} (all zero bytes).", file=sys.stderr)
+            print(
+                f"[-] Refusing to inject blank calibration file: {source_file.name} (all zero bytes).",
+                file=sys.stderr,
+            )
             return False, []
         sources[part_name] = source_file
 
@@ -1240,6 +1325,7 @@ def _is_file_non_zero(file_path: Path) -> bool:
 # Backup & Restore Workflows
 # ---------------------------------------------------------------------------
 
+
 def execute_raw_emmc_backup(
     backup_dir: Path,
     calibration_dir: Optional[Path] = None,
@@ -1270,7 +1356,10 @@ def execute_raw_emmc_backup(
     ok = run_edl_command(["rf", str(image_path)], loader=loader, dry_run=dry_run, timeout=2400)
     if not ok or not image_path.exists():
         _discard_incomplete_backup(backup_dir)
-        print("[-] Full eMMC clone failed or was cancelled. Partial files were discarded.", file=sys.stderr)
+        print(
+            "[-] Full eMMC clone failed or was cancelled. Partial files were discarded.",
+            file=sys.stderr,
+        )
         return False
 
     print("[*] Automatically extracting calibration sidecars from raw eMMC dump...")
@@ -1278,12 +1367,18 @@ def execute_raw_emmc_backup(
     sidecars_ok, reason = _extract_verified_sidecars(image_path, archived_calib)
     if not sidecars_ok:
         _discard_incomplete_backup(backup_dir)
-        print(f"[-] Refusing incomplete backup: {reason}. Partial files were discarded.", file=sys.stderr)
+        print(
+            f"[-] Refusing incomplete backup: {reason}. Partial files were discarded.",
+            file=sys.stderr,
+        )
         return False
 
     if calibration_dir:
         if not extract_partitions_from_raw_image(image_path, calibration_dir):
-            print("[-] Could not stage calibration files in the active calibration folder.", file=sys.stderr)
+            print(
+                "[-] Could not stage calibration files in the active calibration folder.",
+                file=sys.stderr,
+            )
             return False
         print(f"[+] Unique device calibration files extracted to: {calibration_dir}")
 
@@ -1346,12 +1441,14 @@ def verify_raw_backup(
             empty_partitions.append(f"{cp_file.name} (all zeros / sanitized)")
             continue
 
-        verified_partitions.append({
-            "label": cp,
-            "filename": cp_file.name,
-            "actual_bytes": size,
-            "status": "ok",
-        })
+        verified_partitions.append(
+            {
+                "label": cp,
+                "filename": cp_file.name,
+                "actual_bytes": size,
+                "status": "ok",
+            }
+        )
 
     is_complete = (
         len(missing_critical) == 0
@@ -1419,7 +1516,9 @@ def check_image_fits(image_path: Path, device_sectors: int) -> Tuple[bool, str]:
     return True, f"image fits ({image_sectors} of {device_sectors} sectors)"
 
 
-def verify_flashed_image(image_path: Path, loader: Optional[Path] = None, sample_sectors: int = 64) -> bool:
+def verify_flashed_image(
+    image_path: Path, loader: Optional[Path] = None, sample_sectors: int = 64
+) -> bool:
     """
     Read back the GPT plus the first and last sectors of every partition and compare
     them with the image. edl can report success for writes the device rejected
@@ -1439,7 +1538,10 @@ def verify_flashed_image(image_path: Path, loader: Optional[Path] = None, sample
     with open(image_path, "rb") as img, tempfile.TemporaryDirectory() as tmp:
         for start, count in regions:
             out = Path(tmp) / f"rb_{start}.bin"
-            if not run_edl_command(["rs", str(start), str(count), str(out)], loader=loader) or not out.exists():
+            if (
+                not run_edl_command(["rs", str(start), str(count), str(out)], loader=loader)
+                or not out.exists()
+            ):
                 print(f"[-] Read-back of sectors {start}+{count} failed.", file=sys.stderr)
                 return False
             img.seek(start * SECTOR_SIZE)
@@ -1480,7 +1582,10 @@ def flash_raw_emmc_via_edl(
         if device_sectors is None:
             device_sectors = read_device_total_sectors(loader=loader)
         if device_sectors is None:
-            print("[!] Could not determine this stick's eMMC size; skipping the size check.", file=sys.stderr)
+            print(
+                "[!] Could not determine this stick's eMMC size; skipping the size check.",
+                file=sys.stderr,
+            )
         else:
             fits, reason = check_image_fits(image_path, device_sectors)
             if not fits:
@@ -1495,7 +1600,9 @@ def flash_raw_emmc_via_edl(
                 file=sys.stderr,
             )
             return False
-        print(f"[*] Injecting unique calibration files from {calibration_dir} into {image_path.name}...")
+        print(
+            f"[*] Injecting unique calibration files from {calibration_dir} into {image_path.name}..."
+        )
         ok, injected = inject_partitions_into_raw_image(
             image_path=image_path,
             calibration_dir=calibration_dir,
@@ -1505,26 +1612,38 @@ def flash_raw_emmc_via_edl(
             print("[-] Calibration injection failed. Refusing to flash.", file=sys.stderr)
             return False
         if not injected:
-            print("[-] No calibration partitions were injected; the image may be sanitized. Refusing to flash.", file=sys.stderr)
+            print(
+                "[-] No calibration partitions were injected; the image may be sanitized. Refusing to flash.",
+                file=sys.stderr,
+            )
             return False
         print(f"[+] Successfully injected {len(injected)} partitions: {', '.join(injected)}")
 
         if not dry_run:
             try:
                 target_gpt = parse_gpt_from_raw_image(image_path)
-                missing_crit = [p for p in DEFAULT_CALIBRATION_PARTITIONS if p in target_gpt and p not in injected]
+                missing_crit = [
+                    p
+                    for p in DEFAULT_CALIBRATION_PARTITIONS
+                    if p in target_gpt and p not in injected
+                ]
                 if missing_crit:
                     print(
                         f"[-] Safety check failed: Critical calibration partitions missing from injection: {', '.join(missing_crit)}",
                         file=sys.stderr,
                     )
-                    print("    Refusing to flash to prevent erasing modem IMEI or RF calibration.", file=sys.stderr)
+                    print(
+                        "    Refusing to flash to prevent erasing modem IMEI or RF calibration.",
+                        file=sys.stderr,
+                    )
                     return False
             except Exception as e:
                 print(f"[!] Warning: Could not verify target image GPT: {e}", file=sys.stderr)
 
     print(f"\n[*] Flashing raw eMMC image to stick: {image_path.name}...")
-    flash_ok = run_edl_command(["wf", str(image_path)], loader=loader, dry_run=dry_run, timeout=2400)
+    flash_ok = run_edl_command(
+        ["wf", str(image_path)], loader=loader, dry_run=dry_run, timeout=2400
+    )
     if not flash_ok:
         print("[-] Raw image flashing failed.", file=sys.stderr)
         return False
@@ -1552,8 +1671,10 @@ def has_valid_calibration(
     for cp in critical_partitions:
         b_file = calibration_dir / f"{cp}.bin"
         i_file = calibration_dir / f"{cp}.img"
-        candidate = b_file if (b_file.exists() and b_file.stat().st_size > 0) else (
-            i_file if (i_file.exists() and i_file.stat().st_size > 0) else None
+        candidate = (
+            b_file
+            if (b_file.exists() and b_file.stat().st_size > 0)
+            else (i_file if (i_file.exists() and i_file.stat().st_size > 0) else None)
         )
         if candidate is None:
             return False
@@ -1612,7 +1733,8 @@ def find_latest_valid_backup(
 
     candidates = sorted(
         [
-            d for d in backups_dir.iterdir()
+            d
+            for d in backups_dir.iterdir()
             if d.is_dir()
             and d.name.lower().startswith(prefix)
             and "_release_" not in d.name.lower()
@@ -1655,6 +1777,7 @@ def find_latest_valid_backup(
 # ---------------------------------------------------------------------------
 # Synthetic GPT Generator for Unit Testing & Dry-Run
 # ---------------------------------------------------------------------------
+
 
 def create_synthetic_raw_image(
     image_path: Path,
@@ -1703,7 +1826,7 @@ def create_synthetic_raw_image(
         # 1. Protective MBR (Sector 0)
         f.seek(0)
         mbr = bytearray(512)
-        mbr[510:512] = b"\x55\xAA"
+        mbr[510:512] = b"\x55\xaa"
         # Partition 1 entry in MBR (offset 446)
         mbr[446 + 4] = 0xEE  # GPT Protective partition type
         struct.pack_into("<I", mbr, 446 + 8, 1)  # Starting LBA 1
@@ -1731,11 +1854,11 @@ def create_synthetic_raw_image(
         struct.pack_into("<8s", gpt_header, 0, b"EFI PART")
         struct.pack_into("<4s", gpt_header, 8, b"\x00\x00\x01\x00")
         struct.pack_into("<I", gpt_header, 12, 92)  # Header size
-        struct.pack_into("<Q", gpt_header, 24, 1)   # Current LBA
+        struct.pack_into("<Q", gpt_header, 24, 1)  # Current LBA
         struct.pack_into("<Q", gpt_header, 32, num_total_sectors - 1)  # Backup LBA
         struct.pack_into("<Q", gpt_header, 40, 34)  # First usable LBA
         struct.pack_into("<Q", gpt_header, 48, num_total_sectors - 34)  # Last usable LBA
-        struct.pack_into("<Q", gpt_header, 72, 2)   # Partition entries LBA
+        struct.pack_into("<Q", gpt_header, 72, 2)  # Partition entries LBA
         struct.pack_into("<I", gpt_header, 80, num_part_entries)
         struct.pack_into("<I", gpt_header, 84, part_entry_size)
         struct.pack_into("<I", gpt_header, 88, entries_crc)
