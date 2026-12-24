@@ -1,7 +1,6 @@
 """Tests for User Interface presentation and menu handlers."""
 
 import io
-import sys
 import unittest
 from unittest.mock import patch
 

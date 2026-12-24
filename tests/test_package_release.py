@@ -1,6 +1,5 @@
 """Unit tests for package_release script."""
 
-import os
 import tempfile
 import unittest
 import zipfile
@@ -9,7 +8,6 @@ from pathlib import Path
 from scripts.package_release import (
     build_release_packages,
     collect_release_files,
-    compute_sha256,
     get_version,
     validate_release_manifest,
 )

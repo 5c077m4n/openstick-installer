@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-import os
 import shutil
 import ssl
 import sys
@@ -10,7 +9,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 DEFAULT_GITHUB_REPO = "Basistiy/openstick-installer"
 
@@ -235,7 +234,7 @@ def download_and_extract_asset(
                 print(f"[+] Using cached download: {zip_path.name} (SHA-256 verified)")
                 need_download = False
             else:
-                print(f"[!] Cached file checksum mismatch, re-downloading...")
+                print("[!] Cached file checksum mismatch, re-downloading...")
         else:
             need_download = False
 

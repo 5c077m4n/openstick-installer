@@ -30,7 +30,6 @@ from openstick.ui import (
     show_board_menu,
     show_device_info,
     prompt_backup_partitions,
-    prompt_custom_image_path,
     show_adb_guidance,
     show_backup_summary,
     show_action_menu,

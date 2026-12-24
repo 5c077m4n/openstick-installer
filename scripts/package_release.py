@@ -6,12 +6,11 @@ Produces clean distribution archives suitable for publishing to GitHub Releases.
 
 import argparse
 import hashlib
-import os
 import sys
 import zipfile
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 
 def get_version(repo_root: Path) -> str:

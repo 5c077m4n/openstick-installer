@@ -2,7 +2,7 @@
 
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Optional
 from openstick import __version__
 from openstick.devices import (
     CUSTOM_DEVICE,
@@ -195,7 +195,7 @@ def show_adb_guidance(device: DeviceModel):
     print("  - If stick is running Android:")
     print("    1. Plug stick into USB and verify if 'adb devices' detects it.")
     print("       (Many factory sticks have ADB enabled by default out of the box!)")
-    print(f"    2. If not detected, connect PC to stick's Wi-Fi network and check web panel")
+    print("    2. If not detected, connect PC to stick's Wi-Fi network and check web panel")
     print(f"       ({device.adb_enable_url} or /usbdebug.html) to enable USB debugging.")
     print("    3. Plug stick into USB - installer will reboot it automatically.")
     print("  - If stick is running Linux (Debian):")
@@ -263,7 +263,7 @@ def show_action_menu(device: DeviceModel) -> str:
         print(f"      Downloads universal Linux image for {device.name.split()[0]},")
         print("      injects your unique calibration partitions, and flashes via EDL.")
     print("  [2] Restore Stock Backup")
-    print(f"      Flashes your original raw eMMC backup from backups/ to restore Android.")
+    print("      Flashes your original raw eMMC backup from backups/ to restore Android.")
     print("  [3] Exit")
     print("-" * 65)
 

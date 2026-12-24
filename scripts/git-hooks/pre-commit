@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Pre-commit hook: ruff + ty via uv (dev dependency group)
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# Nothing to check if no Python files are staged
+if ! git diff --cached --name-only --diff-filter=ACM | grep -q '\.py$'; then
+    exit 0
+fi
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "[!] uv not found — skipping ruff/ty checks." >&2
+    echo "    Install uv: https://docs.astral.sh/uv/" >&2
+    exit 0
+fi
+
+echo "[*] Running ruff check..."
+uv run --frozen ruff check .
+
+echo "[*] Running ty check..."
+uv run --frozen ty check
+
+echo "[+] Lint and type checks passed."

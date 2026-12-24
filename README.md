@@ -249,3 +249,21 @@ python3 main.py --sanitize-image backups/uz801_dump/full_emmc.bin
 ```
 
 This zeroes out `modemst1`, `modemst2`, `fsg`, `fsc`, `persist`, `sec`, `misc`, and `ssd` in-place, making the image safe to compress and share publicly without leaking personal IMEI or security keys.
+
+### Dev Dependencies & Pre-Commit Hook
+
+Linting (`ruff`) and type checking (`ty`) live in the uv dev dependency group:
+
+```bash
+uv sync                    # installs dev tools into .venv
+uv run ruff check .        # lint
+uv run ty check            # type check (fails only on NEW errors; legacy errors are in ty-baseline.json)
+```
+
+A pre-commit hook runs both on staged commits. Enable it after cloning:
+
+```bash
+git config core.hooksPath scripts/git-hooks
+```
+
+If `ty` reports new errors after upgrading it, refresh the baseline with `uv run ty check --update-baseline`.

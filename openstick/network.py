@@ -320,7 +320,7 @@ def print_discovery_summary(
     print(f"Username:    {DEFAULT_SSH_USER}")
     print(f"Password:    {DEFAULT_SSH_PASSWORD}")
     print(f"SSH Command: ssh {DEFAULT_SSH_USER}@{target_ip}")
-    print(f"Root Access: sudo su (passwordless)")
+    print("Root Access: sudo su (passwordless)")
     print("\nWi-Fi AP Fallback:")
     print("  - SSID:     Openstick")
     print("  - Password: openstick")
