@@ -2,7 +2,8 @@
 
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+from openstick.terminal import out
 from openstick import __version__
 from openstick.devices import (
     CUSTOM_DEVICE,
@@ -12,33 +13,61 @@ from openstick.devices import (
     get_supported_devices,
 )
 
+# When the Textual app is running, this routes prompts/panels to the TUI.
+# None => legacy stdin/stdout interactive flow (also used by the test suite).
+_bridge: Optional[Any] = None
+
+
+def set_bridge(bridge: Optional[Any]) -> None:
+    """Register the TUI bridge (or clear with None for legacy mode)."""
+    global _bridge
+    _bridge = bridge
+
+
+def get_bridge() -> Optional[Any]:
+    return _bridge
+
 
 def print_disclaimer():
     """Display safety disclaimer and liability waiver."""
-    print("=" * 65)
-    print("                    WARNING & DISCLAIMER")
-    print("=" * 65)
-    print("  Flashing Linux or third-party firmware onto your device is a")
-    print("  risky process that carries inherent risks of device bricking,")
-    print("  hardware damage, or permanent data loss.")
-    print("")
-    print("  The script authors and contributors are NOT responsible for")
-    print("  any bricked devices, lost cellular functionality, data loss,")
-    print("  or any other outcomes resulting from the use of this tool.")
-    print("  PROCEED ENTIRELY AT YOUR OWN RISK.")
-    print("=" * 65 + "\n")
+    out(_disclaimer_text())
 
 
-def show_flashing_warning(mode: str = "linux"):
-    """Display prominent risk warning before flashing firmware."""
+def _disclaimer_text() -> str:
+    """Safety disclaimer and liability waiver as plain text."""
+    lines = [
+        "=" * 65,
+        "                    WARNING & DISCLAIMER",
+        "=" * 65,
+        "  Flashing Linux or third-party firmware onto your device is a",
+        "  risky process that carries inherent risks of device bricking,",
+        "  hardware damage, or permanent data loss.",
+        "",
+        "  The script authors and contributors are NOT responsible for any",
+        "  bricked devices, lost cellular functionality, data loss, or any",
+        "  other outcomes resulting from the use of this tool.",
+        "  PROCEED ENTIRELY AT YOUR OWN RISK.",
+        "=" * 65,
+    ]
+    return "\n".join(lines)
+
+
+def show_flashing_warning(mode: str = "linux") -> bool:
+    """
+    Display prominent risk warning before flashing firmware.
+    Returns True when the user elects to continue.
+    """
+    if _bridge is not None:
+        return _bridge.confirm_flashing(mode)
     target = "Linux" if mode == "linux" else "firmware"
-    print("\n" + "!" * 65)
-    print(f" [!] WARNING: Flashing {target} is a risky process that directly")
-    print("     modifies low-level eMMC partitions.")
-    print("     The script authors are NOT responsible for any bricked devices,")
-    print("     loss of IMEI / calibration data, or other adverse outcomes.")
-    print("     Proceed entirely at your own risk.")
-    print("!" * 65 + "\n")
+    out("\n" + "!" * 65)
+    out(f" [!] WARNING: Flashing {target} is a risky process that directly")
+    out("     modifies low-level eMMC partitions.")
+    out("     The script authors are NOT responsible for any bricked devices,")
+    out("     loss of IMEI / calibration data, or other adverse outcomes.")
+    out("     Proceed entirely at your own risk.")
+    out("!" * 65 + "\n")
+    return True
 
 
 def print_banner():
@@ -52,7 +81,7 @@ def print_banner():
        |_|  MSM8916 Linux Installer v{__version__}
 =====================================================
 """
-    print(banner)
+    out(banner)
     print_disclaimer()
 
 
@@ -69,25 +98,27 @@ def show_board_menu(include_release: bool = True) -> DeviceModel:
     and (optionally) 'Create Sanitized Release Image'.
     Returns selected DeviceModel (or CREATE_RELEASE_SENTINEL).
     """
+    if _bridge is not None:
+        return _bridge.show_board_menu(include_release)
     devices = list(get_supported_devices().values())
     custom_idx = len(devices) + 1
     release_idx = custom_idx + 1 if include_release else None
     max_idx = release_idx if release_idx is not None else custom_idx
 
-    print("\n[+] Step 1: Select your target board")
-    print("-" * 55)
+    out("\n[+] Step 1: Select your target board")
+    out("-" * 55)
     for idx, dev in enumerate(devices, start=1):
-        print(f"  [{idx}] {dev.name} - Qualcomm MSM8916")
-    print(f"  [{custom_idx}] Custom image")
+        out(f"  [{idx}] {dev.name} - Qualcomm MSM8916")
+    out(f"  [{custom_idx}] Custom image")
     if include_release:
-        print(f"  [{release_idx}] Create Sanitized Release Image (Dump from Stick & Clean)")
-    print("-" * 55)
+        out(f"  [{release_idx}] Create Sanitized Release Image (Dump from Stick & Clean)")
+    out("-" * 55)
 
     while True:
         try:
             choice = input(f"Please select board [1-{max_idx}] or 'q' to quit: ").strip().lower()
             if choice in ("q", "quit", "exit"):
-                print("Exiting.")
+                out("Exiting.")
                 sys.exit(0)
 
             if choice.isdigit():
@@ -110,14 +141,14 @@ def show_board_menu(include_release: bool = True) -> DeviceModel:
 
             board_hints = ", ".join(f"{i} for {d.id.upper()}" for i, d in enumerate(devices, start=1))
             if include_release:
-                print(
+                out(
                     f"[-] Invalid selection. Enter {board_hints}, {custom_idx} for Custom image, "
                     f"or {release_idx} to Create Release Image."
                 )
             else:
-                print(f"[-] Invalid selection. Enter {board_hints}, or {custom_idx} for Custom image.")
+                out(f"[-] Invalid selection. Enter {board_hints}, or {custom_idx} for Custom image.")
         except (KeyboardInterrupt, EOFError):
-            print("\nAborted.")
+            out("\nAborted.")
             sys.exit(1)
 
 
@@ -131,43 +162,53 @@ def show_other_board_message():
     else:
         supported_str = "MSM8916 boards"
 
-    print("\n" + "=" * 68)
-    print("                     BOARD SUPPORT REQUEST")
-    print("=" * 68)
-    print(f"Currently, OpenStick Installer officially supports the {supported_str}.")
-    print("We are actively expanding support for additional MSM8916 boards!\n")
-    print("Please open a GitHub issue to request support for your board:")
-    print("  -> https://github.com/Basistiy/openstick-installer/issues\n")
-    print("Helpful details to include in your issue:")
-    print("  - Board name / model printed on the casing")
-    print("  - PCB silk markings / revision (e.g. UZ801-V3, HMUF02-V05, SP970, MF70, etc.)")
-    print("  - High-resolution photos of both sides of the board")
-    print("=" * 68 + "\n")
+    out("\n" + "=" * 68)
+    out("                     BOARD SUPPORT REQUEST")
+    out("=" * 68)
+    out(f"Currently, OpenStick Installer officially supports the {supported_str}.")
+    out("We are actively expanding support for additional MSM8916 boards!\n")
+    out("Please open a GitHub issue to request support for your board:")
+    out("  -> https://github.com/Basistiy/openstick-installer/issues\n")
+    out("Helpful details to include in your issue:")
+    out("  - Board name / model printed on the casing")
+    out("  - PCB silk markings / revision (e.g. UZ801-V3, HMUF02-V05, SP970, MF70, etc.)")
+    out("  - High-resolution photos of both sides of the board")
+    out("=" * 68 + "\n")
 
 
 def show_device_info(device: DeviceModel):
     """Display summary and notes for the selected device."""
-    print("\n" + "=" * 60)
-    print(f" Selected Device: {device.name}")
-    print("=" * 60)
-    print(f"  - SoC:              {device.soc}")
-    print(f"  - RAM / Storage:    {device.ram} / {device.storage}")
-    print(f"  - Default Web UI:   {device.adb_enable_url}")
-    print(f"  - Firehose Loader:  {device.recommended_loader}")
-    print("\nImportant Notes:")
-    for note in device.notes:
-        print(f"  - {note}")
-    print("=" * 60 + "\n")
+    if _bridge is not None:
+        _bridge.show_message(f"Selected Device: {device.name}", _device_info_text(device))
+        return
+    out(_device_info_text(device))
+
+
+def _device_info_text(device: DeviceModel) -> str:
+    notes = "\n".join(f"  - {note}" for note in device.notes)
+    bar = "=" * 60
+    return (
+        f"\n{bar}\n"
+        f" Selected Device: {device.name}\n"
+        f"{bar}\n"
+        f"  - SoC:              {device.soc}\n"
+        f"  - RAM / Storage:    {device.ram} / {device.storage}\n"
+        f"  - Default Web UI:   {device.adb_enable_url}\n"
+        f"  - Firehose Loader:  {device.recommended_loader}\n\n"
+        f"Important Notes:\n{notes}"
+    )
 
 
 def prompt_backup_partitions() -> bool:
     """Ask user if they want to copy all original partitions."""
-    print("\n[+] Step 2: Stock Partition Backup")
-    print("=" * 60)
-    print("Backing up your stock eMMC partitions is STRONGLY RECOMMENDED.")
-    print("Partitions like 'modemst1', 'modemst2', 'fsg', and 'fsc' contain your")
-    print("stick's unique IMEI and cellular calibration data.")
-    print("=" * 60)
+    if _bridge is not None:
+        return _bridge.confirm_backup()
+    out("\n[+] Step 2: Stock Partition Backup")
+    out("=" * 60)
+    out("Backing up your stock eMMC partitions is STRONGLY RECOMMENDED.")
+    out("Partitions like 'modemst1', 'modemst2', 'fsg', and 'fsc' contain your")
+    out("stick's unique IMEI and cellular calibration data.")
+    out("=" * 60)
 
     try:
         choice = input("\nDo you want to backup original partitions now? [Y/n]: ").strip().lower()
@@ -175,36 +216,48 @@ def prompt_backup_partitions() -> bool:
             return True
         return choice in ("y", "yes")
     except (KeyboardInterrupt, EOFError):
-        print("\nAborted.")
+        out("\nAborted.")
         sys.exit(1)
 
 
-def show_adb_guidance(device: DeviceModel):
-    """Show guidance when device is not in EDL mode and no software interface was found."""
-    print("\n" + "!" * 65)
-    print("       Device not detected in EDL, Fastboot, or ADB Mode")
-    print("!" * 65)
-    print("To enter Emergency Download (EDL / 9008) mode:")
-    print("\nHardware Option (Recommended / Most Reliable):")
-    print("  1. Unplug the stick from USB.")
-    print("  2. Hold down the physical recovery/reset button on the board,")
-    print("     or short the two EDL test pins/pads with tweezers.")
-    print("  3. While holding the button or shorting pins, plug into USB.")
-    print("  4. Release the button / pins after 3 seconds (lands directly in 9008).")
-    print("\nSoftware Options:")
-    print("  - If stick is running Android:")
-    print("    1. Plug stick into USB and verify if 'adb devices' detects it.")
-    print("       (Many factory sticks have ADB enabled by default out of the box!)")
-    print("    2. If not detected, connect PC to stick's Wi-Fi network and check web panel")
-    print(f"       ({device.adb_enable_url} or /usbdebug.html) to enable USB debugging.")
-    print("    3. Plug stick into USB - installer will reboot it automatically.")
-    print("  - If stick is running Linux (Debian):")
-    print("    1. SSH to the stick:  ssh user@192.168.5.1  (Password: 1)")
-    print("    2. Run command:       sudo systemctl reboot bootloader")
-    print("    3. The installer will catch it in Fastboot and reboot into EDL mode.")
-    print("  - If stick is in Fastboot mode:")
-    print("    Run command:         fastboot oem reboot-edl")
-    print("!" * 65 + "\n")
+def show_adb_guidance(device: DeviceModel) -> bool:
+    """
+    Show guidance when device is not in EDL mode and no software interface was
+    found. Returns True if the user wants to scan again.
+    """
+    if _bridge is not None:
+        return _bridge.show_guidance_and_retry(device)
+    out("\n" + "!" * 65)
+    out("       Device not detected in EDL, Fastboot, or ADB Mode")
+    out("!" * 65)
+    out("To enter Emergency Download (EDL / 9008) mode:")
+    out("\nHardware Option (Recommended / Most Reliable):")
+    out("  1. Unplug the stick from USB.")
+    out("  2. Hold down the physical recovery/reset button on the board,")
+    out("     or short the two EDL test pins/pads with tweezers.")
+    out("  3. While holding the button or shorting pins, plug into USB.")
+    out("  4. Release the button / pins after 3 seconds (lands directly in 9008).")
+    out("\nSoftware Options:")
+    out("  - If stick is running Android:")
+    out("    1. Plug stick into USB and verify if 'adb devices' detects it.")
+    out("       (Many factory sticks have ADB enabled by default out of the box!)")
+    out("    2. If not detected, connect PC to stick's Wi-Fi network and check web panel")
+    out(f"       ({device.adb_enable_url} or /usbdebug.html) to enable USB debugging.")
+    out("    3. Plug stick into USB - installer will reboot it automatically.")
+    out("  - If stick is running Linux (Debian):")
+    out("    1. SSH to the stick:  ssh user@192.168.5.1  (Password: 1)")
+    out("    2. Run command:       sudo systemctl reboot bootloader")
+    out("    3. The installer will catch it in Fastboot and reboot into EDL mode.")
+    out("  - If stick is in Fastboot mode:")
+    out("    Run command:         fastboot oem reboot-edl")
+    out("!" * 65 + "\n")
+
+    try:
+        retry = input("Press [Enter] to scan again, or 'q' to cancel: ").strip().lower()
+        return retry not in ("q", "quit", "cancel")
+    except (KeyboardInterrupt, EOFError):
+        out("\nAborted.")
+        return False
 
 
 def format_size(bytes_val: int) -> str:
@@ -220,52 +273,63 @@ def format_size(bytes_val: int) -> str:
 
 def show_backup_summary(report: dict, calibration_dir: Optional[Path] = None):
     """Display clean summary after partition backup."""
-    print("\n" + "*" * 65)
-    print("                    BACKUP VERIFICATION SUMMARY")
-    print("*" * 65)
-    print(f"  - Backup Directory:   {report.get('directory')}")
+    if _bridge is not None:
+        _bridge.show_message("Backup Verification Summary", _backup_summary_text(report, calibration_dir))
+        return
+    out(_backup_summary_text(report, calibration_dir))
+
+
+def _backup_summary_text(report: dict, calibration_dir: Optional[Path] = None) -> str:
+    lines = [
+        "\n" + "*" * 65,
+        "                    BACKUP VERIFICATION SUMMARY",
+        "*" * 65,
+        f"  - Backup Directory:   {report.get('directory')}",
+    ]
     if report.get("imei"):
-        print(f"  - Modem IMEI:         {report.get('imei')}")
+        lines.append(f"  - Modem IMEI:         {report.get('imei')}")
     actual_gb = report.get('image_size_gb', 0.0)
     gpt_total = report.get('gpt_total_bytes', 0)
     gpt_str = f" / {format_size(gpt_total)} eMMC" if gpt_total > 0 else ""
-    print(f"  - Full eMMC Clone:    {report.get('image_file')} ({actual_gb} GB{gpt_str})")
-    print(f"  - Total Partitions:   {report.get('gpt_partitions_count')}")
+    lines.append(f"  - Full eMMC Clone:    {report.get('image_file')} ({actual_gb} GB{gpt_str})")
+    lines.append(f"  - Total Partitions:   {report.get('gpt_partitions_count')}")
     if calibration_dir:
-        print(f"  - Active Calibration: {calibration_dir.resolve()}")
+        lines.append(f"  - Active Calibration: {calibration_dir.resolve()}")
 
     verified = report.get("verified_partitions", [])
     if verified:
-        print("\n  Extracted Calibration Sidecars:")
+        lines.append("\n  Extracted Calibration Sidecars:")
         for part in verified:
             label = part.get("label", "")
             actual = format_size(part.get("actual_bytes", 0))
-            print(f"    [+] {label:<16} : {actual:>9}")
+            lines.append(f"    [+] {label:<16} : {actual:>9}")
 
     missing = report.get("missing_critical", [])
     if missing:
-        print(f"\n  [!] WARNING: Missing calibration partitions: {', '.join(missing)}")
+        lines.append(f"\n  [!] WARNING: Missing calibration partitions: {', '.join(missing)}")
     else:
-        print("\n  [+] All unique cellular calibration partitions successfully backed up!")
-
-    print("*" * 65 + "\n")
+        lines.append("\n  [+] All unique cellular calibration partitions successfully backed up!")
+    lines.append("*" * 65 + "\n")
+    return "\n".join(lines)
 
 
 def show_action_menu(device: DeviceModel) -> str:
     """Display interactive action menu."""
-    print("\n[+] Step 3: Choose Next Action")
-    print("-" * 65)
-    print("  [1] Install Linux (Debian) [Recommended]")
+    if _bridge is not None:
+        return _bridge.show_action_menu(device)
+    out("\n[+] Step 3: Choose Next Action")
+    out("-" * 65)
+    out("  [1] Install Linux (Debian) [Recommended]")
     if device.id == "custom":
-        print("      Flashes a custom raw eMMC Linux image (.bin or .zip),")
-        print("      injects your unique calibration partitions, and flashes via EDL.")
+        out("      Flashes a custom raw eMMC Linux image (.bin or .zip),")
+        out("      injects your unique calibration partitions, and flashes via EDL.")
     else:
-        print(f"      Downloads universal Linux image for {device.name.split()[0]},")
-        print("      injects your unique calibration partitions, and flashes via EDL.")
-    print("  [2] Restore Stock Backup")
-    print("      Flashes your original raw eMMC backup from backups/ to restore Android.")
-    print("  [3] Exit")
-    print("-" * 65)
+        out(f"      Downloads universal Linux image for {device.name.split()[0]},")
+        out("      injects your unique calibration partitions, and flashes via EDL.")
+    out("  [2] Restore Stock Backup")
+    out("      Flashes your original raw eMMC backup from backups/ to restore Android.")
+    out("  [3] Exit")
+    out("-" * 65)
 
     while True:
         try:
@@ -276,9 +340,9 @@ def show_action_menu(device: DeviceModel) -> str:
                 return "stock"
             elif choice in ("3", "q", "quit", "exit"):
                 return "exit"
-            print("[-] Invalid selection. Enter 1, 2, or 3.")
+            out("[-] Invalid selection. Enter 1, 2, or 3.")
         except (KeyboardInterrupt, EOFError):
-            print("\nAborted.")
+            out("\nAborted.")
             sys.exit(1)
 
 
@@ -286,25 +350,28 @@ def prompt_custom_image_path(dry_run: bool = False) -> Path:
     """
     Prompt user to provide the file path to their custom Linux raw eMMC image or zip package.
     Strips surrounding quotes and expands user paths (~).
+    Returns None when the user cancels under the TUI bridge.
     """
-    print("\n" + "=" * 65)
-    print("                CUSTOM LINUX IMAGE SPECIFICATION")
-    print("=" * 65)
-    print("Please specify the path to your custom raw eMMC image or firmware package.")
-    print("Supported formats:")
-    print("  - Raw disk image (.bin, .img) containing a valid GPT partition table")
-    print("  - Firmware package (.zip) containing full_emmc.bin")
-    print("=" * 65)
+    if _bridge is not None:
+        return _bridge.prompt_custom_image_path(dry_run)
+    out("\n" + "=" * 65)
+    out("                CUSTOM LINUX IMAGE SPECIFICATION")
+    out("=" * 65)
+    out("Please specify the path to your custom raw eMMC image or firmware package.")
+    out("Supported formats:")
+    out("  - Raw disk image (.bin, .img) containing a valid GPT partition table")
+    out("  - Firmware package (.zip) containing full_emmc.bin")
+    out("=" * 65)
 
     while True:
         try:
             raw_input_path = input("\nEnter custom image path (or 'q' to cancel): ").strip()
             if raw_input_path.lower() in ("q", "quit", "cancel"):
-                print("Aborted.")
+                out("Aborted.")
                 sys.exit(0)
 
             if not raw_input_path:
-                print("[-] Path cannot be empty.")
+                out("[-] Path cannot be empty.")
                 continue
 
             # Strip quotes (common when dragging and dropping files in terminal)
@@ -312,11 +379,11 @@ def prompt_custom_image_path(dry_run: bool = False) -> Path:
             candidate = Path(cleaned).expanduser().resolve()
 
             if dry_run:
-                print(f"[DRY-RUN] Selected custom image path: {candidate}")
+                out(f"[DRY-RUN] Selected custom image path: {candidate}")
                 return candidate
 
             if not candidate.exists():
-                print(f"[-] File not found: {candidate}")
+                out(f"[-] File not found: {candidate}")
                 continue
 
             if candidate.is_file():
@@ -325,14 +392,14 @@ def prompt_custom_image_path(dry_run: bool = False) -> Path:
                 from openstick.releases import find_raw_image_in_dir
                 raw_in_dir = find_raw_image_in_dir(candidate)
                 if raw_in_dir:
-                    print(f"[+] Found raw eMMC image: {raw_in_dir.name}")
+                    out(f"[+] Found raw eMMC image: {raw_in_dir.name}")
                     return raw_in_dir
-                print(f"[-] Path is a directory: {candidate}. Please specify a .bin, .img, or .zip file.")
+                out(f"[-] Path is a directory: {candidate}. Please specify a .bin, .img, or .zip file.")
                 continue
             else:
-                print(f"[-] Invalid file path: {candidate}")
+                out(f"[-] Invalid file path: {candidate}")
         except (KeyboardInterrupt, EOFError):
-            print("\nAborted.")
+            out("\nAborted.")
             sys.exit(1)
 
 
@@ -343,59 +410,76 @@ def show_post_install_info(
     device_id: Optional[str] = None,
 ):
     """Display connection instructions after flashing completes."""
-    print("\n" + "=" * 65)
+    if _bridge is not None:
+        _bridge.show_message(
+            "Post-Install Instructions",
+            _post_install_text(mode, detected_ip, detected_imei, device_id),
+        )
+        return
+    out(_post_install_text(mode, detected_ip, detected_imei, device_id))
+
+
+def _post_install_text(
+    mode: str,
+    detected_ip: Optional[str] = None,
+    detected_imei: Optional[str] = None,
+    device_id: Optional[str] = None,
+) -> str:
+    lines = ["\n" + "=" * 65]
     if mode == "linux":
         if detected_ip:
-            print("          CONGRATULATIONS! DEBIAN LINUX IS READY")
-            print("=" * 65)
-            print(f"The stick is online and responding at: {detected_ip}")
+            lines.append("          CONGRATULATIONS! DEBIAN LINUX IS READY")
+            lines.append(f"The stick is online and responding at: {detected_ip}")
             if detected_imei:
-                print(f"Modem IMEI: {detected_imei}")
-            print("")
-            print("How to connect:")
-            print("  1. USB Network Adapter (Active & Verified):")
-            print(f"     - Stick IP: {detected_ip}")
-            print(f"     - SSH:      ssh user@{detected_ip}")
-            print("     - Password: 1")
-            print("     - Root:     sudo su (passwordless)")
-            print("\n  2. Wi-Fi Access Point (Fallback / Standalone):")
-            print("     - SSID:     Openstick")
-            print("     - Password: openstick")
-            print("     - Stick IP: 192.168.4.1 (or 192.168.5.1)")
-            print("     - SSH:      ssh user@192.168.4.1 (Password: 1)")
-            print("\n  3. Test Hardware LEDs:")
-            print("     - Command:  led-test (or 'led-test --help' for options)")
+                lines.append(f"Modem IMEI: {detected_imei}")
+            lines.append("")
+            lines.append("How to connect:")
+            lines.append("  1. USB Network Adapter (Active & Verified):")
+            lines.append(f"     - Stick IP: {detected_ip}")
+            lines.append(f"     - SSH:      ssh user@{detected_ip}")
+            lines.append("     - Password: 1")
+            lines.append("     - Root:     sudo su (passwordless)")
+            lines.append("\n  2. Wi-Fi Access Point (Fallback / Standalone):")
+            lines.append("     - SSID:     Openstick")
+            lines.append("     - Password: openstick")
+            lines.append("     - Stick IP: 192.168.4.1 (or 192.168.5.1)")
+            lines.append("     - SSH:      ssh user@192.168.4.1 (Password: 1)")
         else:
-            print("          CONGRATULATIONS! DEBIAN LINUX IS NOW INSTALLED")
-            print("=" * 65)
-            print("The stick is rebooting into Debian Linux. Please allow 30-45 seconds")
-            print("for the first boot to initialize system services.\n")
-            print("How to connect:")
-            print("  1. USB Network Adapter (CDC-ECM / RNDIS) [Recommended]:")
-            print("     - Stick IP: 192.168.5.1 (or 192.168.68.1)")
-            print("     - SSH:      ssh user@192.168.5.1")
-            print("     - Password: 1")
-            print("     - Root:     sudo su (passwordless)")
-            print("\n  2. Wi-Fi Access Point (if enabled):")
-            print("     - SSID:     Openstick")
-            print("     - Password: openstick")
-            print("     - Stick IP: 192.168.4.1 (or 192.168.5.1)")
-            print("     - SSH:      ssh user@192.168.4.1 (Password: 1)")
-            print("\n  3. Test Hardware LEDs:")
-            print("     - Command:  led-test (or 'led-test --help' for options)")
+            lines.append("          CONGRATULATIONS! DEBIAN LINUX IS NOW INSTALLED")
+            lines.append("The stick is rebooting into Debian Linux. Please allow 30-45 seconds")
+            lines.append("for the first boot to initialize system services.\n")
+            lines.append("How to connect:")
+            lines.append("  1. USB Network Adapter (CDC-ECM / RNDIS) [Recommended]:")
+            lines.append("     - Stick IP: 192.168.5.1 (or 192.168.68.1)")
+            lines.append("     - SSH:      ssh user@192.168.5.1")
+            lines.append("     - Password: 1")
+            lines.append("     - Root:     sudo su (passwordless)")
+            lines.append("\n  2. Wi-Fi Access Point (if enabled):")
+            lines.append("     - SSID:     Openstick")
+            lines.append("     - Password: openstick")
+            lines.append("     - Stick IP: 192.168.4.1 (or 192.168.5.1)")
+            lines.append("     - SSH:      ssh user@192.168.4.1 (Password: 1)")
 
-        if device_id and device_id.lower() in ("hmmifib", "hm-mifib", "mifib", "mf800", "jz08v51", "jz08", "jz08-v51", "jz08_v51"):
-            label = "JZ08V51" if device_id.lower() in ("jz08v51", "jz08", "jz08-v51", "jz08_v51") else "HM-MIFIB"
-            print(f"\n  4. {label} Battery & LCD Utilities:")
-            print("     - Battery:  battery (capacity %, voltage & charging status)")
-            print("     - LCD Mode: lcd-show <status|glosos|wave|on|off> (or lcd_ctl)")
-            print("     - Cellular: lte (SIM status, signal strength & IP)")
-            print("     - USB Role: usb-mode <status|gadget|host>")
+        lines.append("\n  3. Test Hardware LEDs:")
+        lines.append("     - Command:  led-test (or 'led-test --help' for options)")
+
+        if device_id and device_id.lower() in (
+            "hmmifib", "hm-mifib", "mifib", "mf800", "jz08v51", "jz08", "jz08-v51", "jz08_v51",
+        ):
+            label = (
+                "JZ08V51"
+                if device_id.lower() in ("jz08v51", "jz08", "jz08-v51", "jz08_v51")
+                else "HM-MIFIB"
+            )
+            lines.append(f"\n  4. {label} Battery & LCD Utilities:")
+            lines.append("     - Battery:  battery (capacity %, voltage & charging status)")
+            lines.append("     - LCD Mode: lcd-show <status|glosos|wave|on|off> (or lcd_ctl)")
+            lines.append("     - Cellular: lte (SIM status, signal strength & IP)")
+            lines.append("     - USB Role: usb-mode <status|gadget|host>")
     else:
-        print("          STOCK FACTORY FIRMWARE RESTORED")
-        print("=" * 65)
-        print("The stick has been restored from your full eMMC backup and is rebooting.")
-        print("  - Default Wi-Fi SSID is printed on the stick casing.")
-        print("  - Web GUI: http://192.168.100.1 (Login: admin)")
-
-    print("=" * 65 + "\n")
+        lines.append("          STOCK FACTORY FIRMWARE RESTORED")
+        lines.append("The stick has been restored from your full eMMC backup and is rebooting.")
+        lines.append("  - Default Wi-Fi SSID is printed on the stick casing.")
+        lines.append("  - Web GUI: http://192.168.100.1 (Login: admin)")
+    lines.append("=" * 65 + "\n")
+    return "\n".join(lines)

@@ -10,6 +10,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Dict, Optional, Tuple
+from openstick.terminal import out
 
 DEFAULT_GITHUB_REPO = "Basistiy/openstick-installer"
 
@@ -49,7 +50,7 @@ def get_latest_release(repo: str = DEFAULT_GITHUB_REPO) -> Optional[Dict]:
                     if not r.get("draft", False):
                         return r
     except Exception as e:
-        print(f"[-] Failed to fetch releases from GitHub ({repo}): {e}", file=sys.stderr)
+        out(f"[-] Failed to fetch releases from GitHub ({repo}): {e}", file=sys.stderr)
 
     return None
 
@@ -148,7 +149,7 @@ def download_with_progress(url: str, output_path: Path, expected_size: Optional[
                         sys.stdout.write(f"\r[*] Downloading: {mb_done:.1f} MB")
                     sys.stdout.flush()
 
-            print()  # newline
+            out()  # newline
             if temp_path.exists():
                 if output_path.exists():
                     output_path.unlink()
@@ -156,7 +157,7 @@ def download_with_progress(url: str, output_path: Path, expected_size: Optional[
             return True
 
     except Exception as e:
-        print(f"\n[-] Download error: {e}", file=sys.stderr)
+        out(f"\n[-] Download error: {e}", file=sys.stderr)
         if temp_path.exists():
             temp_path.unlink()
         return False
@@ -208,7 +209,7 @@ def download_and_extract_asset(
     extract_dir = cache_dir / Path(asset_name).stem
 
     if dry_run:
-        print(f"[DRY-RUN] Simulating download and extraction of {asset_name}...")
+        out(f"[DRY-RUN] Simulating download and extraction of {asset_name}...")
         extract_dir.mkdir(parents=True, exist_ok=True)
         # Create a synthetic full_emmc.bin for dry-run
         from openstick.edl import create_synthetic_raw_image
@@ -219,7 +220,7 @@ def download_and_extract_asset(
 
     # 1. Check if already extracted
     if extract_dir.exists() and any(extract_dir.iterdir()):
-        print(f"[+] Found cached image files in: {extract_dir.relative_to(project_root)}")
+        out(f"[+] Found cached image files in: {extract_dir.relative_to(project_root)}")
         return True, extract_dir
 
     # 2. Check if zip is already downloaded and valid
@@ -231,17 +232,17 @@ def download_and_extract_asset(
         if expected_sha256:
             actual_sha = calculate_sha256(zip_path)
             if actual_sha == expected_sha256:
-                print(f"[+] Using cached download: {zip_path.name} (SHA-256 verified)")
+                out(f"[+] Using cached download: {zip_path.name} (SHA-256 verified)")
                 need_download = False
             else:
-                print("[!] Cached file checksum mismatch, re-downloading...")
+                out("[!] Cached file checksum mismatch, re-downloading...")
         else:
             need_download = False
 
     # 3. Download if needed
     if need_download:
         download_url = asset["browser_download_url"]
-        print(f"[*] Downloading {asset_name} from GitHub Release '{tag_name}'...")
+        out(f"[*] Downloading {asset_name} from GitHub Release '{tag_name}'...")
         success = download_with_progress(download_url, zip_path, expected_size=asset.get("size"))
         if not success:
             return False, None
@@ -249,13 +250,13 @@ def download_and_extract_asset(
         if expected_sha256:
             actual_sha = calculate_sha256(zip_path)
             if actual_sha != expected_sha256:
-                print("[-] Download verification failed: SHA-256 mismatch!", file=sys.stderr)
+                out("[-] Download verification failed: SHA-256 mismatch!", file=sys.stderr)
                 zip_path.unlink()
                 return False, None
-            print("[+] SHA-256 checksum verified successfully.")
+            out("[+] SHA-256 checksum verified successfully.")
 
     # 4. Extract
-    print(f"[*] Extracting {asset_name}...")
+    out(f"[*] Extracting {asset_name}...")
     try:
         extract_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(str(zip_path), "r") as z:
@@ -269,10 +270,10 @@ def download_and_extract_asset(
                 except OSError:
                     pass
 
-        print(f"[+] Extracted firmware files to: {extract_dir.relative_to(project_root)}")
+        out(f"[+] Extracted firmware files to: {extract_dir.relative_to(project_root)}")
         return True, extract_dir
     except Exception as e:
-        print(f"[-] Failed to extract zip: {e}", file=sys.stderr)
+        out(f"[-] Failed to extract zip: {e}", file=sys.stderr)
         return False, None
 
 
@@ -293,20 +294,20 @@ def extract_local_release_zip(
         try:
             cached_img = find_raw_image_in_dir(extract_dir)
             if cached_img and cached_img.stat().st_mtime >= zip_path.stat().st_mtime:
-                print(f"[+] Found cached local image files in: {extract_dir.relative_to(project_root)}")
+                out(f"[+] Found cached local image files in: {extract_dir.relative_to(project_root)}")
                 return True, extract_dir
         except OSError:
             pass
 
-    print(f"[*] Extracting local firmware package {zip_path.name}...")
+    out(f"[*] Extracting local firmware package {zip_path.name}...")
     try:
         extract_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(str(zip_path), "r") as z:
             z.extractall(str(extract_dir))
-        print(f"[+] Extracted local firmware files to: {extract_dir.relative_to(project_root)}")
+        out(f"[+] Extracted local firmware files to: {extract_dir.relative_to(project_root)}")
         return True, extract_dir
     except Exception as e:
-        print(f"[-] Failed to extract local zip {zip_path.name}: {e}", file=sys.stderr)
+        out(f"[-] Failed to extract local zip {zip_path.name}: {e}", file=sys.stderr)
         return False, None
 
 
@@ -329,7 +330,7 @@ def extract_custom_image_archive(
         return True, extract_dir
 
     if not zip_path.is_file():
-        print(f"[-] Custom image archive not found: {zip_path}", file=sys.stderr)
+        out(f"[-] Custom image archive not found: {zip_path}", file=sys.stderr)
         return False, None
 
     extract_dir = project_root / ".cache" / "releases" / "custom" / zip_path.stem
@@ -337,12 +338,12 @@ def extract_custom_image_archive(
         try:
             cached_img = find_raw_image_in_dir(extract_dir)
             if cached_img and cached_img.stat().st_mtime >= zip_path.stat().st_mtime:
-                print(f"[+] Found cached extracted custom image in: {extract_dir.relative_to(project_root)}")
+                out(f"[+] Found cached extracted custom image in: {extract_dir.relative_to(project_root)}")
                 return True, extract_dir
         except OSError:
             pass
 
-    print(f"[*] Extracting custom image archive {zip_path.name}...")
+    out(f"[*] Extracting custom image archive {zip_path.name}...")
     try:
         extract_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(str(zip_path), "r") as z:
@@ -355,10 +356,10 @@ def extract_custom_image_archive(
                 except OSError:
                     pass
 
-        print(f"[+] Extracted custom firmware files to: {extract_dir.relative_to(project_root)}")
+        out(f"[+] Extracted custom firmware files to: {extract_dir.relative_to(project_root)}")
         return True, extract_dir
     except Exception as e:
-        print(f"[-] Failed to extract custom zip {zip_path.name}: {e}", file=sys.stderr)
+        out(f"[-] Failed to extract custom zip {zip_path.name}: {e}", file=sys.stderr)
         return False, None
 
 
@@ -383,7 +384,7 @@ def prepare_custom_raw_image(
         return True, target
 
     if not image_path.exists():
-        print(f"[-] Custom image not found: {image_path}", file=sys.stderr)
+        out(f"[-] Custom image not found: {image_path}", file=sys.stderr)
         return False, None
 
     if image_path.is_file() and image_path.suffix.lower() == ".zip":
@@ -392,14 +393,14 @@ def prepare_custom_raw_image(
             return False, None
         raw_img = find_raw_image_in_dir(extract_dir)
         if not raw_img:
-            print(f"[-] No raw eMMC image (.bin or full_emmc.bin) found inside {image_path.name}.", file=sys.stderr)
+            out(f"[-] No raw eMMC image (.bin or full_emmc.bin) found inside {image_path.name}.", file=sys.stderr)
             return False, None
         return True, raw_img
 
     if image_path.is_dir():
         raw_img = find_raw_image_in_dir(image_path)
         if not raw_img:
-            print(f"[-] No raw eMMC image found inside directory {image_path}.", file=sys.stderr)
+            out(f"[-] No raw eMMC image found inside directory {image_path}.", file=sys.stderr)
             return False, None
         image_path = raw_img
 
@@ -410,7 +411,7 @@ def prepare_custom_raw_image(
                 f.seek(512)
                 sig = f.read(8)
                 if sig != b"EFI PART":
-                    print(f"[!] Warning: Image does not have standard GPT signature at sector 1 ('{sig.decode('ascii', errors='replace')}').")
+                    out(f"[!] Warning: Image does not have standard GPT signature at sector 1 ('{sig.decode('ascii', errors='replace')}').")
     except OSError:
         pass
 
@@ -425,12 +426,12 @@ def prepare_custom_raw_image(
             and working_copy.stat().st_size == image_path.stat().st_size
             and working_copy.stat().st_mtime >= image_path.stat().st_mtime
         ):
-            print(f"[+] Using cached working copy in {working_copy.relative_to(project_root)}")
+            out(f"[+] Using cached working copy in {working_copy.relative_to(project_root)}")
             return True, working_copy
 
-        print(f"[*] Preparing working copy of custom image in {working_copy.relative_to(project_root)}...")
+        out(f"[*] Preparing working copy of custom image in {working_copy.relative_to(project_root)}...")
         shutil.copyfile(image_path, working_copy)
         return True, working_copy
     except OSError as e:
-        print(f"[!] Could not create working copy in .cache ({e}). Using original image directly.")
+        out(f"[!] Could not create working copy in .cache ({e}). Using original image directly.")
         return True, image_path

@@ -6,6 +6,7 @@ import sys
 import time
 from dataclasses import dataclass
 from typing import List, Optional
+from openstick.terminal import out
 
 QUALCOMM_VID = 0x05C6
 QUALCOMM_FASTBOOT_PID = 0x9091
@@ -127,7 +128,7 @@ def reboot_to_edl(serial: Optional[str] = None, dry_run: bool = False) -> bool:
       3. 'fastboot reboot-edl' (fallback on specific platform tools builds)
     """
     if dry_run:
-        print("[DRY-RUN] Simulating 'fastboot oem reboot-edl'...")
+        out("[DRY-RUN] Simulating 'fastboot oem reboot-edl'...")
         return True
 
     cmd_prefix = ["fastboot"]
@@ -158,7 +159,7 @@ def reboot_to_edl(serial: Optional[str] = None, dry_run: bool = False) -> bool:
 def reboot_bootloader(serial: Optional[str] = None, dry_run: bool = False) -> bool:
     """Reboot device back into bootloader / fastboot."""
     if dry_run:
-        print("[DRY-RUN] Simulating 'fastboot reboot bootloader'...")
+        out("[DRY-RUN] Simulating 'fastboot reboot bootloader'...")
         return True
 
     cmd = ["fastboot"]

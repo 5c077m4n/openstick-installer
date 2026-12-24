@@ -17,6 +17,7 @@ import time
 from typing import List, Optional, Set, Tuple
 
 from openstick.adb import validate_imei
+from openstick.terminal import out
 
 DEFAULT_CANDIDATE_IPS = [
     "192.168.5.1",    # OpenStick Debian default USB CDC-ECM gateway
@@ -260,7 +261,7 @@ def find_stick_device(dry_run: bool = False, timeout: float = 0.8) -> Optional[T
     Returns a tuple of (ip, banner) if found, or None.
     """
     if dry_run:
-        print("[DRY-RUN] Simulating OpenStick device discovery...")
+        out("[DRY-RUN] Simulating OpenStick device discovery...")
         return ("192.168.5.1", "SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u4")
 
     for ip in get_candidate_ips():
@@ -277,11 +278,11 @@ def wait_for_debian_boot(timeout: int = 60, dry_run: bool = False) -> Optional[s
     Displays continuous progress feedback.
     """
     if dry_run:
-        print("\n[*] [DRY-RUN] Simulating post-flash Debian Linux boot detection...")
-        print("    [+] OpenStick detected at 192.168.5.1 (SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u4)")
+        out("\n[*] [DRY-RUN] Simulating post-flash Debian Linux boot detection...")
+        out("    [+] OpenStick detected at 192.168.5.1 (SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u4)")
         return "192.168.5.1"
 
-    print("\n[*] Waiting for stick to initialize Debian Linux (monitoring network & SSH)...", end="", flush=True)
+    out("\n[*] Waiting for stick to initialize Debian Linux (monitoring network & SSH)...", end="", flush=True)
     start_time = time.time()
     time.sleep(2)
 
@@ -289,14 +290,14 @@ def wait_for_debian_boot(timeout: int = 60, dry_run: bool = False) -> Optional[s
         result = find_stick_device(dry_run=False, timeout=0.8)
         if result:
             ip, banner = result
-            print(f"\n[+] OpenStick detected and responding at {ip}!")
+            out(f"\n[+] OpenStick detected and responding at {ip}!")
             return ip
 
         time.sleep(2)
         sys.stdout.write(".")
         sys.stdout.flush()
 
-    print("\n[!] Device is taking longer to initialize or USB Ethernet adapter is still connecting.")
+    out("\n[!] Device is taking longer to initialize or USB Ethernet adapter is still connecting.")
     return None
 
 
@@ -309,24 +310,24 @@ def print_discovery_summary(
     target_ip = ip or "192.168.5.1"
     status_label = "[+] OPENSTICK DEVICE DETECTED & VERIFIED" if ip else "[!] DEFAULT CONNECTION DETAILS"
 
-    print("\n" + "=" * 65)
-    print(f"       {status_label}")
-    print("=" * 65)
+    out("\n" + "=" * 65)
+    out(f"       {status_label}")
+    out("=" * 65)
     if banner:
-        print(f"Service:     {banner}")
-    print(f"Device IP:   {target_ip}")
+        out(f"Service:     {banner}")
+    out(f"Device IP:   {target_ip}")
     if imei:
-        print(f"Modem IMEI:  {imei}")
-    print(f"Username:    {DEFAULT_SSH_USER}")
-    print(f"Password:    {DEFAULT_SSH_PASSWORD}")
-    print(f"SSH Command: ssh {DEFAULT_SSH_USER}@{target_ip}")
-    print("Root Access: sudo su (passwordless)")
-    print("\nWi-Fi AP Fallback:")
-    print("  - SSID:     Openstick")
-    print("  - Password: openstick")
-    print("  - Stick IP: 192.168.4.1")
-    print(f"  - SSH:      ssh {DEFAULT_SSH_USER}@192.168.4.1 (Password: {DEFAULT_SSH_PASSWORD})")
-    print("=" * 65 + "\n")
+        out(f"Modem IMEI:  {imei}")
+    out(f"Username:    {DEFAULT_SSH_USER}")
+    out(f"Password:    {DEFAULT_SSH_PASSWORD}")
+    out(f"SSH Command: ssh {DEFAULT_SSH_USER}@{target_ip}")
+    out("Root Access: sudo su (passwordless)")
+    out("\nWi-Fi AP Fallback:")
+    out("  - SSID:     Openstick")
+    out("  - Password: openstick")
+    out("  - Stick IP: 192.168.4.1")
+    out(f"  - SSH:      ssh {DEFAULT_SSH_USER}@192.168.4.1 (Password: {DEFAULT_SSH_PASSWORD})")
+    out("=" * 65 + "\n")
 
 
 def parse_imei_from_output(output: Optional[str]) -> Optional[str]:
@@ -530,7 +531,7 @@ def reboot_stick_to_bootloader(
     Handles standard OpenStick Debian credentials ('user' / '1' with passwordless sudo).
     """
     if dry_run:
-        print(f"[DRY-RUN] Simulating SSH command to {user}@{ip}: 'sudo systemctl reboot bootloader'...")
+        out(f"[DRY-RUN] Simulating SSH command to {user}@{ip}: 'sudo systemctl reboot bootloader'...")
         return True
 
     ssh_bin = shutil.which("ssh")
@@ -723,7 +724,7 @@ def ensure_stick_led_test(
     If missing, injects the script directly from openstick/scripts/led-test over SSH.
     """
     if dry_run:
-        print(f"[DRY-RUN] Simulating led-test verification on {ip}...")
+        out(f"[DRY-RUN] Simulating led-test verification on {ip}...")
         return True
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -753,7 +754,7 @@ def ensure_stick_led_test(
     )
 
     if success and "INSTALLED" in stdout:
-        print("[+] Injected /usr/local/bin/led-test onto device over SSH.")
+        out("[+] Injected /usr/local/bin/led-test onto device over SSH.")
         return True
     elif success and "ALREADY_EXISTS" in stdout:
         return True

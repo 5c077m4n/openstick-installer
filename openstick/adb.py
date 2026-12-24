@@ -6,6 +6,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from typing import List, Optional
+from openstick.terminal import out
 
 
 @dataclass
@@ -144,7 +145,7 @@ def prepare_root(serial: Optional[str] = None) -> bool:
 def reboot_to_edl(serial: Optional[str] = None, dry_run: bool = False) -> bool:
     """Reboot connected device into Emergency Download (EDL / 9008) mode."""
     if dry_run:
-        print("[DRY-RUN] Simulating 'adb reboot edl'...")
+        out("[DRY-RUN] Simulating 'adb reboot edl'...")
         return True
 
     cmd = ["adb"]
@@ -156,14 +157,14 @@ def reboot_to_edl(serial: Optional[str] = None, dry_run: bool = False) -> bool:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
         return res.returncode == 0
     except subprocess.SubprocessError as e:
-        print(f"[-] ADB reboot command failed: {e}")
+        out(f"[-] ADB reboot command failed: {e}")
         return False
 
 
 def reboot_to_bootloader(serial: Optional[str] = None, dry_run: bool = False) -> bool:
     """Reboot connected device into Bootloader / Fastboot mode."""
     if dry_run:
-        print("[DRY-RUN] Simulating 'adb reboot bootloader'...")
+        out("[DRY-RUN] Simulating 'adb reboot bootloader'...")
         return True
 
     cmd = ["adb"]
@@ -175,7 +176,7 @@ def reboot_to_bootloader(serial: Optional[str] = None, dry_run: bool = False) ->
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
         return res.returncode == 0
     except subprocess.SubprocessError as e:
-        print(f"[-] ADB reboot bootloader command failed: {e}")
+        out(f"[-] ADB reboot bootloader command failed: {e}")
         return False
 
 

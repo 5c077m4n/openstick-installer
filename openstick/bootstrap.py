@@ -6,6 +6,7 @@ import subprocess
 import shutil
 from pathlib import Path
 from typing import List, Optional
+from openstick.terminal import out
 
 REQUIRED_MODULES = ["serial", "usb", "rich", "colorama", "Crypto", "docopt", "requests"]
 if sys.platform == "win32":
@@ -79,7 +80,7 @@ def get_uv_executable() -> Optional[str]:
 
 def re_exec_with_uv(uv_bin: str, script_path: Path):
     """Re-execute the current script via 'uv run' so dependencies sync automatically."""
-    print("[*] Switching execution into the uv-managed environment...\n")
+    out("[*] Switching execution into the uv-managed environment...\n")
     try:
         sys.stdout.flush()
         sys.stderr.flush()
@@ -113,15 +114,15 @@ def ensure_environment(project_root: Optional[Path] = None, dry_run: bool = Fals
 
     uv_bin = get_uv_executable()
     if not uv_bin:
-        print("\n" + "=" * 60)
-        print("       OpenStick Installer - Missing dependency manager (uv)")
-        print("=" * 60)
+        out("\n" + "=" * 60)
+        out("       OpenStick Installer - Missing dependency manager (uv)")
+        out("=" * 60)
         if missing:
-            print(f"[-] Missing dependencies: {', '.join(missing)}")
-        print("[!] uv is required to set up the environment automatically.")
-        print("Install uv with:")
-        print(UV_INSTALL_HINTS, end="")
-        print("Then re-run the installer (or launch it via `uv run openstick-installer`).")
+            out(f"[-] Missing dependencies: {', '.join(missing)}")
+        out("[!] uv is required to set up the environment automatically.")
+        out("Install uv with:")
+        out(UV_INSTALL_HINTS, end="")
+        out("Then re-run the installer (or launch it via `uv run openstick-installer`).")
         sys.exit(1)
 
     try:
@@ -131,7 +132,7 @@ def ensure_environment(project_root: Optional[Path] = None, dry_run: bool = Fals
 
     # Case 2: Active venv but dependencies missing — uv run will sync them
     if in_venv and missing:
-        print(f"[*] Missing dependencies: {', '.join(missing)}. Syncing via uv...")
+        out(f"[*] Missing dependencies: {', '.join(missing)}. Syncing via uv...")
 
     # Case 3: Running from system Python — re-exec through uv (syncs .venv, provisions Python)
     re_exec_with_uv(uv_bin, script_path)

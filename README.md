@@ -43,6 +43,12 @@ ADB (`adb shell getprop`):
 - **Zero-Fuss Setup**: Automatically provisions Python and installs all required
   dependencies (`pyusb`, `pyserial`, `bkerler/edl`, etc.) into an isolated
   `.venv` via [uv](https://docs.astral.sh/uv/) with zero user intervention.
+- **Interactive TUI**: When run from a terminal, the installer presents a
+  modern full-screen [Textual](https://textual.textualize.io/) interface with
+  selectable menus, live flashing log, progress bar, and mouse + keyboard
+  support. Use `--no-tui` for the classic line-based interface (also used
+  automatically when stdin/stdout is not a TTY), or `--tui` to force the TUI
+  when piped.
 - **Single-Command Launch**: Runs via [uv](https://docs.astral.sh/uv/) —
   `uv run openstick-installer` — which provisions Python, syncs dependencies
   into an isolated `.venv`, and starts the installer with zero user
