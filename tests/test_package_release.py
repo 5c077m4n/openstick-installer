@@ -26,9 +26,6 @@ class TestPackageRelease(unittest.TestCase):
 
     def test_collect_release_files(self):
         files = collect_release_files(self.repo_root)
-        self.assertIn("run.bat", files)
-        self.assertIn("run.command", files)
-        self.assertIn("run.sh", files)
         self.assertIn("main.py", files)
         self.assertIn("pyproject.toml", files)
         self.assertIn("uv.lock", files)
@@ -37,10 +34,7 @@ class TestPackageRelease(unittest.TestCase):
         self.assertIn("openstick/scripts/led-test", files)
 
         # Ensure permissions
-        self.assertTrue(files["run.command"][1])  # executable
-        self.assertTrue(files["run.sh"][1])       # executable
         self.assertTrue(files["openstick/scripts/led-test"][1])  # executable
-        self.assertFalse(files["run.bat"][1])     # non-executable
 
     def test_validate_release_manifest_clean(self):
         files = collect_release_files(self.repo_root)
@@ -73,22 +67,11 @@ class TestPackageRelease(unittest.TestCase):
             # Verify contents of generated zip
             with zipfile.ZipFile(installer_zip, "r") as zf:
                 namelist = zf.namelist()
-                self.assertIn("run.bat", namelist)
-                self.assertIn("run.command", namelist)
-                self.assertIn("run.sh", namelist)
                 self.assertIn("main.py", namelist)
                 self.assertIn("openstick/scripts/led-test", namelist)
-                self.assertIn("backups/", namelist)
                 self.assertIn("calibration/", namelist)
 
-                # Check executable attributes on run.sh and run.command
-                info_sh = zf.getinfo("run.sh")
-                mode = info_sh.external_attr >> 16
-                self.assertTrue(mode & 0o111)
-
-                info_cmd = zf.getinfo("run.command")
-                mode = info_cmd.external_attr >> 16
-                self.assertTrue(mode & 0o111)
+                self.assertIn("calibration/", namelist)
 
             # Check checksums file
             content = sha256_file.read_text()

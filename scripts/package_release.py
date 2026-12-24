@@ -33,11 +33,8 @@ def collect_release_files(repo_root: Path) -> Dict[str, Tuple[Path, bool]]:
     """
     files: Dict[str, Tuple[Path, bool]] = {}
 
-    # 1. Root launchers and configuration
+    # 1. Root configuration
     root_items = [
-        ("run.bat", False),
-        ("run.command", True),
-        ("run.sh", True),
         ("main.py", True),
         ("pyproject.toml", False),
         ("uv.lock", False),

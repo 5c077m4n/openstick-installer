@@ -17,7 +17,7 @@ This directory holds the unique cellular calibration and device-specific partiti
 1. **Automatic Extraction (Recommended)**:
    - When you select your board and agree to backup original partitions, OpenStick Installer automatically slices these partitions from your device's eMMC dump directly into this `calibration/` folder.
 2. **Manual Placement**:
-   - If you previously dumped partitions using QFIL, Qualcomm EDL (`edl r`), or another tool, copy your `.bin` or `.img` files directly into this directory before running `run.command` / `run.bat` / `run.sh`.
+   - If you previously dumped partitions using QFIL, Qualcomm EDL (`edl r`), or another tool, copy your `.bin` or `.img` files directly into this directory before running the installer (`uv run openstick-installer`).
 
 > [!WARNING]
 > **Privacy & Security**: Files in this directory contain your stick's unique IMEI number and device identity. **Do not upload, share, or commit files from this folder to public repositories.**

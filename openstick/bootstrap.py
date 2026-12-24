@@ -244,7 +244,7 @@ def ensure_environment(project_root: Optional[Path] = None, dry_run: bool = Fals
         print("[!] uv is required to set up the environment automatically.")
         print("Install uv with:")
         print(UV_INSTALL_HINTS, end="")
-        print("Then re-run the installer (or launch it via run.sh / run.bat / run.command).")
+        print("Then re-run the installer (or launch it via `uv run openstick-installer`).")
         sys.exit(1)
 
     try:

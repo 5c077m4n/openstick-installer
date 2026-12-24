@@ -31,7 +31,7 @@ Many white 4G LTE USB dongles share identical casing, MSM8916 Snapdragon 410 SoC
 ## Features
 
 - **Zero-Fuss Setup**: Automatically provisions Python and installs all required dependencies (`pyusb`, `pyserial`, `bkerler/edl`, etc.) into an isolated `.venv` via [uv](https://docs.astral.sh/uv/) with zero user intervention.
-- **Double-Click Launchers**: Native one-click launchers for **Windows** (`run.bat`), **macOS** (`run.command`), and **Linux** (`run.sh`).
+- **Single-Command Launch**: Runs via [uv](https://docs.astral.sh/uv/) — `uv run openstick-installer` — which provisions Python, syncs dependencies into an isolated `.venv`, and starts the installer with zero user intervention.
 - **Automated EDL Transition**: Reboots sticks into Qualcomm 9008 EDL mode automatically via Fastboot (`fastboot oem reboot-edl`), ADB (`adb reboot edl`), or Linux SSH (`sudo systemctl reboot bootloader`), avoiding the need to dismantle casings, hold recovery buttons, or short EDL pins whenever possible.
 - **Full eMMC Clone**: Dumps a complete 1:1 raw eMMC image (`full_emmc.bin`) into `backups/` for 100% brick-proof local recovery.
 - **Dedicated `calibration/` Folder**: Automatically extracts your stick's unique cellular IMEI and radio calibration partitions (`modemst1`, `modemst2`, `fsg`, `fsc`, `persist`, `sec`) into the top-level `calibration/` directory. Also accepts user-provided partition dumps (`.bin` or `.img`).
@@ -55,12 +55,12 @@ The script authors and contributors assume **no responsibility or liability** fo
 
 1. Download [**openstick-installer.zip**](https://github.com/Basistiy/openstick-installer/releases/latest/download/openstick-installer.zip) from the [Latest Release](https://github.com/Basistiy/openstick-installer/releases/latest).
 2. Extract the downloaded `.zip` folder.
-3. Launch the installer for your operating system:
-   - **Windows**: Double-click `run.bat`
-   - **macOS**: Double-click `run.command`
-   - **Linux**: Double-click `run.sh` (or `./run.sh` in terminal)
+3. Launch the installer:
+   ```sh
+   uv run openstick-installer
+   ```
 
-*Note: You only need [uv](https://docs.astral.sh/uv/) installed; the launchers and installer bootstrap `.venv` and all dependencies on first launch.*
+*Note: You only need [uv](https://docs.astral.sh/uv/) installed; uv and the installer bootstrap `.venv` and all dependencies on first launch.*
 
 <details>
 <summary>Don't have uv yet?</summary>
@@ -81,7 +81,7 @@ powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 > 2. Go to **Options** -> check **List All Devices**.
 > 3. Select **QUSB_BULK** or **Qualcomm HS-USB QDLoader 9008** (`VID: 05C6, PID: 9008`).
 > 4. Choose **WinUSB** (or **libusb-win32**) and click **Replace Driver**.
-> 5. Unplug and replug the stick, then re-run `run.bat`.
+> 5. Unplug and replug the stick, then re-run `uv run openstick-installer`.
 
 ---
 
@@ -92,7 +92,7 @@ git clone https://github.com/Basistiy/openstick-installer.git
 cd openstick-installer
 ```
 
-Launch the installer using `run.bat` (Windows), `run.command` (macOS), or `./run.sh` (Linux).
+Launch the installer with `uv run openstick-installer`.
 
 ---
 
@@ -100,7 +100,7 @@ Launch the installer using `run.bat` (Windows), `run.command` (macOS), or `./run
 
 ```mermaid
 flowchart TD
-    A["Launch run.command / run.bat / run.sh"] --> B["Select Board:\n[1] UZ801  |  [2] HMUF02  |  [3] HM-MIFIB  |  [4] JZ08V51  |  [5] Custom image  |  [6] Create Release Image"]
+    A["Launch via `uv run openstick-installer`"] --> B["Select Board:\n[1] UZ801  |  [2] HMUF02  |  [3] HM-MIFIB  |  [4] JZ08V51  |  [5] Custom image  |  [6] Create Release Image"]
     B -->|"[1-4] Supported Boards\nor [5] Custom image"| D["Automatic Transition to EDL Mode\n(via fastboot oem reboot-edl, adb, or SSH)"]
     B -->|"[6] Create Release Image"| R["Select target board [1-5]\nDump eMMC, strip calibration, & package dist/openstick-<board>-linux.zip"]
     D --> E{"Backup Original Partitions?"}
@@ -122,11 +122,8 @@ flowchart TD
 
 ```text
 openstick-installer/
-├── run.command              # macOS double-clickable launcher
-├── run.bat                  # Windows double-clickable launcher
-├── run.sh                   # Linux launcher (auto-attaches terminal emulator)
-├── main.py                  # CLI entry point
-├── pyproject.toml           # Project metadata & dependencies
+├── main.py                  # CLI entry point (run via `uv run openstick-installer`)
+├── pyproject.toml           # Project metadata, dependencies & entry-point script
 ├── uv.lock                  # Locked dependency versions (uv)
 ├── backups/                 # Full raw eMMC dumps (backups/<board>_<timestamp>_<imei>/full_emmc.bin)
 ├── calibration/             # Dedicated folder for unique device calibration files (*.bin or *.img)
@@ -192,7 +189,7 @@ This happens when `edl.py` attempts to connect via PyUSB / `libusb`, but Windows
 3. Click **Options** -> **List All Devices**.
 4. Select `QUSB_BULK` or `Qualcomm HS-USB QDLoader 9008` (`VID: 05C6, PID: 9008`).
 5. Select **WinUSB** (or **libusb-win32**) in the target driver field and click **Replace Driver**.
-6. Reconnect the stick and re-run `run.bat`.
+6. Reconnect the stick and re-run `uv run openstick-installer`.
 
 ### Windows: Fastboot `05C6:9091` Missing Driver
 When using `adb reboot edl`, some sticks reboot into Fastboot bootloader mode (`05c6:9091`). If Windows does not have an Android bootloader driver installed, `fastboot devices` will remain empty.

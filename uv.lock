@@ -664,7 +664,7 @@ wheels = [
 [[package]]
 name = "openstick-installer"
 version = "0.0.7"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "capstone" },
     { name = "colorama" },

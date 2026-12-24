@@ -611,7 +611,7 @@ def run_edl_command(
                 file=sys.stderr,
             )
             print("  6. Click 'Replace Driver' (or 'Install Driver')", file=sys.stderr)
-            print("  7. Unplug the stick, plug it back in, and rerun run.bat", file=sys.stderr)
+            print("  7. Unplug the stick, plug it back in, and rerun the installer", file=sys.stderr)
             print("=" * 70 + "\n", file=sys.stderr)
         elif "No backend available" in combined_out or "NoBackendError" in combined_out:
             print("\n" + "=" * 70, file=sys.stderr)
