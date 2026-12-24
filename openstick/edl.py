@@ -97,6 +97,35 @@ def detect_edl_via_system_profiler() -> bool:
     return False
 
 
+def detect_edl_via_ioreg() -> bool:
+    """Detect Qualcomm 9008 device on macOS using ioreg.
+
+    Fallback for macOS versions where `system_profiler SPUSBDataType`
+    returns empty output (observed on recent macOS releases). The EDL
+    device enumerates as 'QHSUSB__BULK' (VID 1478 / 0x05C6, PID 36872
+    / 0x9008).
+    """
+    if sys.platform != "darwin":
+        return False
+    try:
+        res = subprocess.run(
+            ["ioreg", "-p", "IOUSB", "-w0", "-l"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        output = res.stdout
+        # Name-based match (EDL device product string is 'QHSUSB__BULK')
+        if "qhsusb" in output.lower():
+            return True
+        # VID/PID based match: idVendor = 1478 (0x05C6), idProduct = 36872 (0x9008)
+        vid = "idVendor\" = 1478"
+        pid = "idProduct\" = 36872"
+        return vid in output and pid in output
+    except Exception:
+        return False
+
+
 def detect_edl_via_lsusb() -> bool:
     """Detect Qualcomm 9008 device on Linux using lsusb."""
     if not shutil.which("lsusb"):
@@ -233,6 +262,7 @@ def is_edl_connected() -> bool:
         detect_edl_via_pyusb()
         or detect_edl_via_serial()
         or detect_edl_via_system_profiler()
+        or detect_edl_via_ioreg()
         or detect_edl_via_lsusb()
     )
 
