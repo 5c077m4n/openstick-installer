@@ -18,6 +18,8 @@ dependencies = [
     "cryptography>=41.0.0",
     "requests>=2.28.0",
     "libusb>=1.0.26; sys_platform == 'win32'",
+    # Qualcomm EDL tool (bkerler/edl), pinned to known-good commit (before 2ce7cf2 broke seriallib.py at import time)
+    "edlclient @ git+https://github.com/bkerler/edl.git@1cda1a616748d608667b2d13b73a28d3197ceb45",
     # Terminal UI & formatting
     "rich>=13.0.0",
 ]
@@ -29,13 +31,16 @@ openstick-installer = "main:run_cli"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
-include = ["main.py", "edl", "openstick"]
+include = ["main.py", "openstick"]
 
 # Pure application (main.py entry point)
 [tool.ruff]
 line-length = 100
-exclude = ["edl", ".venv", "backups", "calibration"]
+exclude = [".venv", "backups", "calibration"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]

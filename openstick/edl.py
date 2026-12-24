@@ -184,7 +184,6 @@ def warn_if_missing_linux_udev_rules() -> None:
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         return
     if not has_edl_udev_rules():
-        rules_file = Path(__file__).resolve().parent.parent / "edl" / "Drivers" / "51-edl.rules"
         print(
             "\n[!] Warning: No Linux udev rules for Qualcomm EDL (05c6:9008) were found.",
             file=sys.stderr,
@@ -193,22 +192,15 @@ def warn_if_missing_linux_udev_rules() -> None:
             "    Without udev rules, EDL backup/flashing may fail with permission denied.",
             file=sys.stderr,
         )
-        if rules_file.exists():
-            print(
-                f'    Fix: sudo cp "{rules_file}" /etc/udev/rules.d/ '
-                "&& sudo udevadm control --reload-rules && sudo udevadm trigger\n",
-                file=sys.stderr,
-            )
-        else:
-            print(
-                "    Fix: Add a udev rule for 05c6:9008 to /etc/udev/rules.d/51-edl.rules and reload udev.\n",
-                file=sys.stderr,
-            )
+        print(
+            '    Fix: sudo cp "edl/Drivers/51-edl.rules" /etc/udev/rules.d/ '
+            "&& sudo udevadm control --reload-rules && sudo udevadm trigger\n",
+            file=sys.stderr,
+        )
 
 
 def print_linux_udev_fix() -> None:
     """Print clear instructions for fixing Linux udev permissions for Qualcomm EDL (05c6:9008)."""
-    rules_file = Path(__file__).resolve().parent.parent / "edl" / "Drivers" / "51-edl.rules"
     print("\n" + "=" * 70, file=sys.stderr)
     print("[!] LINUX USB PERMISSION DENIED (udev rules required)", file=sys.stderr)
     print("=" * 70, file=sys.stderr)
@@ -216,15 +208,12 @@ def print_linux_udev_fix() -> None:
     print("EDL USB device (05c6:9008). Without udev rules, 'edl' cannot open the", file=sys.stderr)
     print("device and will wait indefinitely.", file=sys.stderr)
     print("\nTo fix this, run the following commands in a terminal:", file=sys.stderr)
-    if rules_file.exists():
-        print(f'  sudo cp "{rules_file}" /etc/udev/rules.d/', file=sys.stderr)
-    else:
-        print(
-            '  echo \'SUBSYSTEM=="usb", ATTRS{idVendor}=="05c6", '
-            'ATTRS{idProduct}=="9008", MODE="0666", TAG+="uaccess"\' '
-            "| sudo tee /etc/udev/rules.d/51-edl.rules",
-            file=sys.stderr,
-        )
+    print(
+        '  echo \'SUBSYSTEM=="usb", ATTRS{idVendor}=="05c6", '
+        'ATTRS{idProduct}=="9008", MODE="0666", TAG+="uaccess"\' '
+        "| sudo tee /etc/udev/rules.d/51-edl.rules",
+        file=sys.stderr,
+    )
     print("  sudo udevadm control --reload-rules", file=sys.stderr)
     print("  sudo udevadm trigger", file=sys.stderr)
     print("\nThen unplug and re-plug the USB stick (if needed) and retry.", file=sys.stderr)
@@ -312,11 +301,10 @@ def wait_for_edl(timeout: int = 30, dry_run: bool = False) -> bool:
 
 def find_edl_runner() -> Optional[List[str]]:
     """
-    Find the command to execute bkerler/edl tool.
+    Find the command to execute bkerler/edl tool (installed as 'edlclient' dependency).
     Checks:
-    1. 'edl' binary in PATH
+    1. 'edl' console script in PATH (provided by the edlclient package)
     2. Current Python module 'python -m edl'
-    3. Cloned/local './edl/edl.py'
     """
     # 1. System PATH
     if shutil.which("edl"):
@@ -334,11 +322,6 @@ def find_edl_runner() -> Optional[List[str]]:
             return [sys.executable, "-m", "edl"]
     except Exception:
         pass
-
-    # 3. Local script in repo
-    local_edl = Path(__file__).resolve().parent.parent / "edl" / "edl.py"
-    if local_edl.exists():
-        return [sys.executable, str(local_edl)]
 
     return None
 
@@ -360,31 +343,6 @@ def resolve_loader(device_loader: Optional[str] = None) -> Optional[Path]:
     default_loader = loaders_dir / "prog_emmc_firehose_8916.mbn"
     if default_loader.exists():
         return default_loader
-
-    # Fallback: check edl/Loaders/ for MSM8916 compatible loader
-    repo_root = Path(__file__).resolve().parent.parent
-    edl_loaders = repo_root / "edl" / "Loaders"
-    if edl_loaders.is_dir():
-        # Known generic MSM8916 firehose programmer in bkerler/Loaders
-        candidate_paths = [
-            edl_loaders / "lenovo_motorola" / "007050e100000000_99c8c13e374c34d8_fhprg_peek.bin",
-            edl_loaders / "xiaomi" / "prog_emmc_firehose_8916_gucci_peek.mbn",
-        ]
-        for c in candidate_paths:
-            if c.exists():
-                try:
-                    shutil.copy2(c, default_loader)
-                    return default_loader
-                except Exception:
-                    return c
-
-        for c in edl_loaders.rglob("*007050e1*00000000*"):
-            if c.is_file():
-                try:
-                    shutil.copy2(c, default_loader)
-                    return default_loader
-                except Exception:
-                    return c
 
     return None
 
@@ -439,9 +397,6 @@ def run_edl_command(
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
     env["PYTHONUNBUFFERED"] = "1"
-    edl_dir = Path(__file__).resolve().parent.parent / "edl"
-    if edl_dir.exists():
-        env["PYTHONPATH"] = str(edl_dir) + os.pathsep + env.get("PYTHONPATH", "")
 
     stop_event = threading.Event()
     drew_progress = [False]
@@ -482,7 +437,7 @@ def run_edl_command(
         proc = subprocess.Popen(
             cmd,
             env=env,
-            cwd=str(edl_dir) if edl_dir.exists() else None,
+            cwd=None,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
