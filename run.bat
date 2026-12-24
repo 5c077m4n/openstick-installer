@@ -5,27 +5,21 @@ set PYTHONUTF8=1
 set PYTHONIOENCODING=utf-8
 chcp 65001 >nul 2>&1
 
-where py >nul 2>nul
+where uv >nul 2>nul
 if %ERRORLEVEL% equ 0 (
-    py -3 main.py %*
-    goto :end
-)
-
-where python >nul 2>nul
-if %ERRORLEVEL% equ 0 (
-    python main.py %*
+    REM uv syncs dependencies and provisions Python automatically on first run
+    uv run main.py %*
     goto :end
 )
 
 echo.
 echo ========================================================
-echo [!] Python 3 was not detected on your system.
+echo [!] uv was not detected on your system.
 echo.
-echo Please install Python 3.8 or newer from:
-echo   https://www.python.org/downloads/
+echo Install uv by running this in PowerShell:
+echo   powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
 echo.
-echo IMPORTANT: During setup, make sure to check:
-echo   [x] "Add Python to PATH"
+echo Then close and reopen this window and run it again.
 echo ========================================================
 echo.
 

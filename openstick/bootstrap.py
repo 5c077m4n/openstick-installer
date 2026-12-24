@@ -1,4 +1,4 @@
-"""Bootstrap and virtual environment manager for openstick-installer."""
+"""Bootstrap and dependency manager for openstick-installer (uv-based)."""
 
 import os
 import sys
@@ -14,6 +14,11 @@ if sys.platform == "win32":
 EDL_REPO_URL = "https://github.com/bkerler/edl.git"
 # Pinned known-good commit (before 2ce7cf2 broke seriallib.py at import time)
 EDL_COMMIT = "1cda1a616748d608667b2d13b73a28d3197ceb45"
+
+UV_INSTALL_HINTS = """\
+  Linux/macOS:  curl -LsSf https://astral.sh/uv/install.sh | sh
+  Windows:      powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+"""
 
 
 def _init_windows_libusb():
@@ -71,23 +76,9 @@ def get_venv_executables(venv_dir: Path):
     return python_bin, pip_bin
 
 
-def create_venv(venv_dir: Path) -> bool:
-    """Create a virtual environment if it does not already exist."""
-    if not venv_dir.exists():
-        print(f"[*] Initializing Python virtual environment in {venv_dir.name}...")
-        try:
-            subprocess.run(
-                [sys.executable, "-m", "venv", str(venv_dir)],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-            print("[+] Virtual environment created successfully.")
-            return True
-        except subprocess.CalledProcessError as e:
-            print(f"[-] Failed to create virtual environment: {e.stderr}", file=sys.stderr)
-            return False
-    return True
+def get_uv_executable() -> Optional[str]:
+    """Return the path to the uv binary, or None if not installed."""
+    return shutil.which("uv")
 
 
 def download_and_extract_zip(url: str, dest_dir: Path) -> bool:
@@ -130,14 +121,6 @@ def download_and_extract_zip(url: str, dest_dir: Path) -> bool:
         return False
 
 
-def _get_pip_cmd(pip_bin: Path) -> List[str]:
-    """Return a pip command list using 'python -m pip' to survive folder renames."""
-    python_candidate = pip_bin.parent / ("python.exe" if sys.platform == "win32" else "python")
-    if python_candidate.exists():
-        return [str(python_candidate), "-m", "pip"]
-    return [str(pip_bin)]
-
-
 def _clone_edl_at_commit(edl_dir: Path, repo_url: str, commit: str) -> None:
     """Shallow-clone a specific commit of bkerler/edl and its submodules."""
     subprocess.run(["git", "init", str(edl_dir)], check=True)
@@ -147,6 +130,19 @@ def _clone_edl_at_commit(edl_dir: Path, repo_url: str, commit: str) -> None:
         ["git", "-C", str(edl_dir), "submodule", "update", "--init", "--recursive", "--depth", "1"],
         check=True,
     )
+
+
+def _get_pip_cmd(pip_bin: Path) -> List[str]:
+    """Return a pip command list using 'python -m pip' to survive folder renames."""
+    python_candidate = pip_bin.parent / ("python.exe" if sys.platform == "win32" else "python")
+    if python_candidate.exists():
+        return [str(python_candidate), "-m", "pip"]
+    return [str(pip_bin)]
+
+
+def _get_uv_pip_cmd(uv_bin: str) -> List[str]:
+    """Return a uv pip command list targeting the current environment's interpreter."""
+    return [uv_bin, "pip", "--python", sys.executable]
 
 
 def ensure_edl_tool(project_root: Path, pip_bin: Path) -> bool:
@@ -175,7 +171,13 @@ def ensure_edl_tool(project_root: Path, pip_bin: Path) -> bool:
 
     if edl_dir.exists():
         print("[*] Configuring local edl package and dependencies...")
-        pip_cmd = _get_pip_cmd(pip_bin)
+        # Prefer uv pip (uv-managed environments have no pip module installed)
+        uv_bin = get_uv_executable()
+        if uv_bin:
+            pip_cmd = _get_uv_pip_cmd(uv_bin)
+        else:
+            pip_cmd = _get_pip_cmd(pip_bin)
+
         edl_req = edl_dir / "requirements.txt"
         if edl_req.exists():
             subprocess.run(
@@ -198,53 +200,25 @@ def ensure_edl_tool(project_root: Path, pip_bin: Path) -> bool:
     return False
 
 
-def install_requirements(pip_bin: Path, req_file: Path, project_root: Optional[Path] = None) -> bool:
-    """Install dependencies into the virtual environment using pip."""
-    if not req_file.exists():
-        print(f"[-] Requirements file not found: {req_file}", file=sys.stderr)
-        return False
-
-    pip_cmd = _get_pip_cmd(pip_bin)
-    print(f"[*] Installing required dependencies from {req_file.name}...")
+def re_exec_with_uv(uv_bin: str, script_path: Path):
+    """Re-execute the current script via 'uv run' so dependencies sync automatically."""
+    print("[*] Switching execution into the uv-managed environment...\n")
     try:
-        # Upgrade pip first (silently ignore if fails)
-        subprocess.run(
-            pip_cmd + ["install", "--upgrade", "pip"],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        # Install requirements
-        subprocess.run(
-            pip_cmd + ["install", "-r", str(req_file)],
-            check=True,
-            text=True,
-        )
-        print("[+] Core dependencies installed successfully.")
-
-        if project_root:
-            ensure_edl_tool(project_root, pip_bin)
-
-        return True
-    except subprocess.CalledProcessError as e:
-        print(f"[-] Error installing dependencies: {e}", file=sys.stderr)
-        return False
-
-
-def re_exec_in_venv(python_bin: Path):
-    """Re-execute the current process inside the virtual environment Python."""
-    print(f"[*] Switching execution into virtual environment ({python_bin})...\n")
-    args = [str(python_bin)] + sys.argv
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    args = [uv_bin, "run", str(script_path)] + sys.argv[1:]
     if sys.platform == "win32":
         code = subprocess.call(args)
         sys.exit(code)
     else:
-        os.execv(str(python_bin), args)
+        os.execv(uv_bin, args)
 
 
 def ensure_environment(project_root: Optional[Path] = None, dry_run: bool = False) -> bool:
     """
-    Ensure the script is running inside a proper virtual environment with
+    Ensure the script is running in the uv-managed environment with all
     required dependencies installed automatically without manual intervention.
     """
     if dry_run or "--dry-run" in sys.argv:
@@ -253,38 +227,35 @@ def ensure_environment(project_root: Optional[Path] = None, dry_run: bool = Fals
     if project_root is None:
         project_root = Path(__file__).resolve().parent.parent
 
-    venv_dir = project_root / ".venv"
-    req_file = project_root / "requirements.txt"
-    python_bin, pip_bin = get_venv_executables(venv_dir)
-
     in_venv = is_in_venv()
     missing = check_missing_modules()
 
-    # Case 1: Already inside an active virtual environment with all dependencies satisfied
+    # Case 1: Already inside a virtual environment with all dependencies satisfied
     if in_venv and not missing:
         return True
 
-    # Case 2: Already in active venv, but some dependencies are missing
+    uv_bin = get_uv_executable()
+    if not uv_bin:
+        print("\n" + "=" * 60)
+        print("       OpenStick Installer - Missing dependency manager (uv)")
+        print("=" * 60)
+        if missing:
+            print(f"[-] Missing dependencies: {', '.join(missing)}")
+        print("[!] uv is required to set up the environment automatically.")
+        print("Install uv with:")
+        print(UV_INSTALL_HINTS, end="")
+        print("Then re-run the installer (or launch it via run.sh / run.bat / run.command).")
+        sys.exit(1)
+
+    try:
+        script_path = Path(sys.argv[0]).resolve()
+    except Exception:
+        script_path = project_root / "main.py"
+
+    # Case 2: Active venv but dependencies missing — uv run will sync them
     if in_venv and missing:
-        print(f"[*] Running in virtual environment, installing missing dependencies: {', '.join(missing)}...")
-        current_pip = shutil.which("pip") or str(pip_bin)
-        success = install_requirements(Path(current_pip), req_file, project_root=project_root)
-        return success
+        print(f"[*] Missing dependencies: {', '.join(missing)}. Syncing via uv...")
 
-    # Case 3: Running from system Python - automatically set up .venv
-    print("\n" + "=" * 60)
-    print("       OpenStick Installer - Automatic Setup")
-    print("=" * 60)
-    print("[*] Preparing local virtual environment and installing dependencies...")
-
-    if not create_venv(venv_dir):
-        print("[-] Failed to create virtual environment.", file=sys.stderr)
-        sys.exit(1)
-
-    if not install_requirements(pip_bin, req_file, project_root=project_root):
-        print("[-] Automatic dependency installation failed.", file=sys.stderr)
-        sys.exit(1)
-
-    # Re-execute seamlessly inside the newly created .venv
-    re_exec_in_venv(python_bin)
+    # Case 3: Running from system Python — re-exec through uv (syncs .venv, provisions Python)
+    re_exec_with_uv(uv_bin, script_path)
     return True

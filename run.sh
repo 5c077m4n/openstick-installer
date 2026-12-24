@@ -3,15 +3,15 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-if ! command -v python3 >/dev/null 2>&1; then
+if ! command -v uv >/dev/null 2>&1; then
     echo ""
     echo "========================================================"
-    echo "[!] Python 3 was not detected on your system."
+    echo "[!] uv was not detected on your system."
     echo ""
-    echo "Please install Python 3 and venv:"
-    echo "  Debian/Ubuntu: sudo apt install python3 python3-venv"
-    echo "  Fedora:        sudo dnf install python3"
-    echo "  Arch Linux:    sudo pacman -S python"
+    echo "Install uv with:"
+    echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"
+    echo ""
+    echo "Then re-run this script."
     echo "========================================================"
     echo ""
     if [ -t 0 ]; then
@@ -31,7 +31,8 @@ if [ ! -t 0 ] || [ ! -t 1 ]; then
     done
 fi
 
-python3 "$SCRIPT_DIR/main.py" "$@"
+# uv syncs dependencies and provisions Python automatically on first run
+uv run main.py "$@"
 
 if [ -t 0 ]; then
     echo ""

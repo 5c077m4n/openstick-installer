@@ -40,7 +40,8 @@ def collect_release_files(repo_root: Path) -> Dict[str, Tuple[Path, bool]]:
         ("run.command", True),
         ("run.sh", True),
         ("main.py", True),
-        ("requirements.txt", False),
+        ("pyproject.toml", False),
+        ("uv.lock", False),
         ("README.md", False),
         ("LICENSE", False),
     ]

@@ -5,14 +5,15 @@
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
-if ! command -v python3 >/dev/null 2>&1; then
+if ! command -v uv >/dev/null 2>&1; then
     echo ""
     echo "========================================================"
-    echo "[!] Python 3 was not detected on your Mac."
+    echo "[!] uv was not detected on your Mac."
     echo ""
-    echo "Please install Python 3 from:"
-    echo "  https://www.python.org/downloads/"
-    echo "or via Homebrew: 'brew install python'"
+    echo "Install uv by running this in Terminal:"
+    echo "  curl -LsSf https://astral.sh/uv/install.sh | sh"
+    echo ""
+    echo "Then re-run this script."
     echo "========================================================"
     echo ""
     read -n 1 -s -r -p "Press any key to close this window..."
@@ -20,8 +21,8 @@ if ! command -v python3 >/dev/null 2>&1; then
     exit 1
 fi
 
-# Launch installer with python3
-python3 main.py "$@"
+# Launch installer — uv syncs dependencies and provisions Python automatically on first run
+uv run main.py "$@"
 
 # Keep terminal window open on completion
 echo ""

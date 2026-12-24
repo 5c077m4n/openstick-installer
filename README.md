@@ -30,7 +30,7 @@ Many white 4G LTE USB dongles share identical casing, MSM8916 Snapdragon 410 SoC
 
 ## Features
 
-- **Zero-Fuss Setup**: Automatically initializes a local Python virtual environment (`.venv`) and installs all required dependencies (`pyusb`, `pyserial`, `bkerler/edl`, etc.) with zero user intervention.
+- **Zero-Fuss Setup**: Automatically provisions Python and installs all required dependencies (`pyusb`, `pyserial`, `bkerler/edl`, etc.) into an isolated `.venv` via [uv](https://docs.astral.sh/uv/) with zero user intervention.
 - **Double-Click Launchers**: Native one-click launchers for **Windows** (`run.bat`), **macOS** (`run.command`), and **Linux** (`run.sh`).
 - **Automated EDL Transition**: Reboots sticks into Qualcomm 9008 EDL mode automatically via Fastboot (`fastboot oem reboot-edl`), ADB (`adb reboot edl`), or Linux SSH (`sudo systemctl reboot bootloader`), avoiding the need to dismantle casings, hold recovery buttons, or short EDL pins whenever possible.
 - **Full eMMC Clone**: Dumps a complete 1:1 raw eMMC image (`full_emmc.bin`) into `backups/` for 100% brick-proof local recovery.
@@ -60,7 +60,20 @@ The script authors and contributors assume **no responsibility or liability** fo
    - **macOS**: Double-click `run.command`
    - **Linux**: Double-click `run.sh` (or `./run.sh` in terminal)
 
-*Note: You do not need to manually create Python virtual environments or install pip packages; the installer bootstraps `.venv` and all dependencies on first launch.*
+*Note: You only need [uv](https://docs.astral.sh/uv/) installed; the launchers and installer bootstrap `.venv` and all dependencies on first launch.*
+
+<details>
+<summary>Don't have uv yet?</summary>
+
+```sh
+# Linux / macOS
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Windows (PowerShell)
+powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+</details>
 
 > [!NOTE]
 > **Windows Users (EDL USB Driver)**: If Windows attaches a default serial COM port driver to the stick in Qualcomm 9008 EDL mode, Python's `libusb` will throw `NotImplementedError: Operation not supported`. To fix this, bind the generic **WinUSB** (or **libusb-win32**) driver with [Zadig](https://zadig.akeo.ie/):
@@ -113,14 +126,15 @@ openstick-installer/
 ├── run.bat                  # Windows double-clickable launcher
 ├── run.sh                   # Linux launcher (auto-attaches terminal emulator)
 ├── main.py                  # CLI entry point
-├── requirements.txt         # Dependencies
+├── pyproject.toml           # Project metadata & dependencies
+├── uv.lock                  # Locked dependency versions (uv)
 ├── backups/                 # Full raw eMMC dumps (backups/<board>_<timestamp>_<imei>/full_emmc.bin)
 ├── calibration/             # Dedicated folder for unique device calibration files (*.bin or *.img)
 │   └── README.md
 ├── loaders/                 # Qualcomm Firehose programmers (prog_emmc_firehose_8916.mbn)
 ├── openstick/               # Core engine
 │   ├── adb.py               # ADB management and reboot helper
-│   ├── bootstrap.py         # Automatic .venv creation & dependency manager
+│   ├── bootstrap.py         # Automatic uv/.venv setup & dependency manager
 │   ├── devices.py           # Supported device definitions
 │   ├── edl.py               # Qualcomm 9008 runner, GPT parser, sanitizer & flasher
 │   ├── network.py           # Post-flash network & SSH discovery
