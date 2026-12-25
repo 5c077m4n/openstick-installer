@@ -66,6 +66,9 @@ ADB (`adb shell getprop`):
   `edl wf` and reboots the device with `edl reset`.
 - **Automatic Network Discovery**: Automatically scans USB Ethernet and Wi-Fi to
   confirm Debian has booted and displays SSH login details.
+- **Final LED Hardware Test**: Once Debian is online, the installer runs
+  `/usr/local/bin/led-test` over SSH to cycle the status LEDs and confirm the
+  stick is fully working.
 
 ---
 

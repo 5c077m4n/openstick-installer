@@ -14,6 +14,7 @@ from openstick.network import (
     parse_imei_from_output,
     get_stick_imei,
     ensure_stick_led_test,
+    verify_stick_led_test,
     print_discovery_summary,
     DEFAULT_CANDIDATE_IPS,
 )
@@ -232,6 +233,22 @@ class TestNetwork(unittest.TestCase):
         mock_ssh.return_value = (True, "INSTALLED\n", "")
         self.assertTrue(ensure_stick_led_test("192.168.5.1"))
         self.assertTrue(mock_ssh.called)
+
+    def test_verify_stick_led_test_dry_run(self):
+        self.assertTrue(verify_stick_led_test("192.168.5.1", dry_run=True))
+
+    @patch("openstick.network.run_ssh_command")
+    def test_verify_stick_led_test_runs_binary_via_ssh(self, mock_ssh):
+        mock_ssh.return_value = (True, "OpenStick LED Test Utility\n", "")
+        self.assertTrue(verify_stick_led_test("192.168.5.1"))
+        remote_cmd = mock_ssh.call_args.kwargs["remote_cmd"]
+        self.assertIn("/usr/local/bin/led-test", remote_cmd)
+        self.assertIn("-c 1", remote_cmd)
+
+    @patch("openstick.network.run_ssh_command")
+    def test_verify_stick_led_test_failure(self, mock_ssh):
+        mock_ssh.return_value = (False, "", "No controllable LEDs found")
+        self.assertFalse(verify_stick_led_test("192.168.5.1"))
 
 
 if __name__ == "__main__":

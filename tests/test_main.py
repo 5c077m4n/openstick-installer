@@ -467,6 +467,7 @@ class TestMain(unittest.TestCase):
              patch("openstick.edl.flash_raw_emmc_via_edl", return_value=True) as mock_flash, \
              patch("openstick.network.wait_for_debian_boot", return_value="192.168.5.1"), \
              patch("openstick.network.ensure_stick_led_test", return_value=True), \
+             patch("openstick.network.verify_stick_led_test", return_value=True), \
              patch("openstick.network.get_stick_imei", return_value="868367079149880"), \
              patch("sys.stdout", io.StringIO()):
             self.assertTrue(handle_linux_install(device, dry_run=False))
@@ -487,6 +488,7 @@ class TestMain(unittest.TestCase):
              patch("openstick.edl.flash_raw_emmc_via_edl", return_value=True) as mock_flash, \
              patch("openstick.network.wait_for_debian_boot", return_value="192.168.5.1"), \
              patch("openstick.network.ensure_stick_led_test", return_value=True), \
+             patch("openstick.network.verify_stick_led_test", return_value=True), \
              patch("openstick.network.get_stick_imei", return_value="868367079149880"), \
              patch("sys.stdout", captured):
             ok = handle_linux_install(CUSTOM_DEVICE, dry_run=False)
@@ -514,6 +516,7 @@ class TestMain(unittest.TestCase):
              patch("openstick.edl.flash_raw_emmc_via_edl", return_value=True) as mock_flash, \
              patch("openstick.network.wait_for_debian_boot", return_value="192.168.5.1"), \
              patch("openstick.network.ensure_stick_led_test", return_value=True), \
+             patch("openstick.network.verify_stick_led_test", return_value=True), \
              patch("openstick.network.get_stick_imei", return_value="868367079149880"), \
              patch("sys.stdout", captured):
             ok = handle_linux_install(CUSTOM_DEVICE, dry_run=False, custom_image_path=str(custom_zip))

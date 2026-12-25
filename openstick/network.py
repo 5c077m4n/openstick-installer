@@ -760,3 +760,42 @@ def ensure_stick_led_test(
 
     return False
 
+
+def verify_stick_led_test(
+    ip: str,
+    user: str = DEFAULT_SSH_USER,
+    password: str = DEFAULT_SSH_PASSWORD,
+    port: int = DEFAULT_SSH_PORT,
+    interval: str = "0.2",
+    cycles: int = 1,
+    dry_run: bool = False,
+) -> bool:
+    """
+    Run /usr/local/bin/led-test over SSH as the final end-to-end hardware check.
+    A finite cycle count is used so the command returns; success means the stick booted
+    Linux, the LEDs are reachable via sysfs, and the test script ran and exited cleanly.
+    """
+    if dry_run:
+        out(f"[DRY-RUN] Simulating '/usr/local/bin/led-test -i {interval} -c {cycles}' on {ip}...")
+        return True
+
+    remote_cmd = f"sudo /usr/local/bin/led-test -i {interval} -c {int(cycles)}"
+    timeout = max(15, int(float(interval) * 3 * max(1, int(cycles)) + 15))
+    success, stdout, stderr = run_ssh_command(
+        ip=ip,
+        remote_cmd=remote_cmd,
+        user=user,
+        password=password,
+        port=port,
+        timeout=timeout,
+    )
+
+    if success and "OpenStick LED Test Utility" in stdout:
+        out("[+] LED test passed: /usr/local/bin/led-test ran successfully via SSH.")
+        return True
+
+    out("[-] LED test failed: /usr/local/bin/led-test did not complete successfully via SSH.")
+    if stderr.strip():
+        out(f"    {stderr.strip().splitlines()[-1]}")
+    return False
+

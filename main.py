@@ -495,6 +495,9 @@ def handle_linux_install(
         detected_ip = network.wait_for_debian_boot(timeout=60, dry_run=dry_run)
         if detected_ip:
             network.ensure_stick_led_test(detected_ip, dry_run=dry_run)
+            out("[*] Running final LED test via SSH to verify the stick is fully working...")
+            if not network.verify_stick_led_test(detected_ip, dry_run=dry_run):
+                out("[!] LED test did not pass. The stick may still be booting or have an LED issue.")
         detected_imei = get_last_detected_imei()
         if detected_ip and not detected_imei:
             print("[*] Querying modem IMEI from Debian Linux over SSH...")
